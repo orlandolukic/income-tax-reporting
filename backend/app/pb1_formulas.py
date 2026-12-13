@@ -206,27 +206,44 @@ BASE_OVERRUN_ROWS = tuple(r for r in OVERRUN_ROWS if 7 <= r <= 60 and r != 9) + 
 # app/pb1_official.py). Their overrun is subtracted from the base and shown green; every other
 # overrun is added and shown red (as before).
 MINUS_OVERRUN_ROWS = frozenset({8, 11, 26, 27, 29, 35, 38, 42, 44, 45, 55, 56, 57, 58, 59, 60})
-# Poreska osnovica = the signed sum of those overruns (each 0 or positive); a negative result is
-# a tax loss (tax and monthly advance 0, LOSS_RULES). Was the plain sum over every line
-# (2026-11-17), before that C77 + C80. Porez 15% and Mesecna akontacija follow it as before.
-FORMULAS["poreski-bilans"]["C86"] = "=" + "".join(
-    f"{'-' if r in MINUS_OVERRUN_ROWS else '+'}E{r}" for r in BASE_OVERRUN_ROWS
-)
-# The same signed sum is shown where it belongs, in line 59 Dobit, column Prekoracenje (user,
-# 2026-11-25; read-only, may be negative). Its Priznati iznosi (C74) keeps the workbook formula
-# for now (user asks about its value).
-FORMULAS["poreski-bilans"]["E74"] = FORMULAS["poreski-bilans"]["C86"]
+# The signed sum of those overruns (each 0 or positive) was Poreska osnovica from 2026-11-25
+# (before: the plain sum over every line, 2026-11-17; C77 + C80 originally); since 2026-12-13 it
+# is line 59 Dobit and the tax base is line 69 (below).
+_BASE_SUM = "=" + "".join(f"{'-' if r in MINUS_OVERRUN_ROWS else '+'}E{r}" for r in BASE_OVERRUN_ROWS)
+# Line 59 Dobit (row 74) shows that signed sum in Ostvareni iznosi (user, 2026-12-13; was its
+# Prekoracenje since 2026-11-25; read-only, may be negative). Lines 1, 3, 59-68 show only
+# Ostvareni iznosi (Pb1TabSpec.hidden_cells).
+# Line 1 counts with its amount (D7 = Klasa 6 - Klasa 5 when positive), not its overrun (always 0),
+# as in the official formula "1-2-4+5 ..." (user, 2026-12-13); every other line by its overrun.
+# Line 3 Gubitak (D9) is subtracted with its amount (user, 2026-12-13: the result of 59 / 60 is one
+# number, 1 - 3 - 2 - 4 + 5 ...; a negative result is the loss of line 60).
+FORMULAS["poreski-bilans"]["D74"] = _BASE_SUM.replace("=+E7", "=+D7-D9", 1)
 # Line 60 Gubitak, column Prekoracenje (row 75; user, 2026-11-25): the formula of line 60 applied
 # to the overruns, i.e. line 3 (row 9) plus the lines of line 59 except line 1 with every sign
 # inverted: 3+2+4-5 do 17+18+19-20+21-22 do 26+27-28-29+30-31-32+33-34+35+36-37 do 44+45 do 50-57-58.
-# Read-only, may be negative; its own overrun (D75 - C75) is not computed any more.
+# Read-only, may be negative; shown in Ostvareni iznosi (D75; user, 2026-12-13, was E75).
 LOSS_OVERRUN_ROWS = (9,) + tuple(r for r in BASE_OVERRUN_ROWS if r != 7)
 # Overruns shown green: the "-" lines of line 59, and line 3 (not in line 59; "+" in the line 60
 # Gubitak formula, i.e. on the loss side; user, 2026-11-25). Every other overrun is red.
 GREEN_OVERRUN_ROWS = MINUS_OVERRUN_ROWS | {9}
-FORMULAS["poreski-bilans"]["E75"] = "=" + "".join(
-    f"{'+' if r == 9 or r in MINUS_OVERRUN_ROWS else '-'}E{r}" for r in LOSS_OVERRUN_ROWS
-)
+# Line 60 Gubitak is the negative result of line 59 without its sign (user, 2026-12-13), 0 when line
+# 59 is not negative (then not shown: Pb1TabSpec.blank_zero_cells). Was the loss formula on the
+# overruns (2026-11-25).
+FORMULAS["poreski-bilans"]["D75"] = "=IF(D74<0,-D74,0)"
+# The rest of the form in Ostvareni iznosi (user, 2026-12-13): line 61 (D76) is typed in, line 62
+# Ostatak dobiti = 59 - 61 when positive; capital gains 63, 64, 67 typed in, 65 = 63 - 64 and
+# 66 = 64 - 63 when positive, 68 = 65 - 67 when positive. The tax base is line 69 (row 86):
+# Poreska osnovica = 62 + 68 when positive, never negative (Porez 15% and Mesecna akontacija
+# follow it); was the signed sum of the overruns (2026-11-25), now line 59.
+FORMULAS["poreski-bilans"].update({
+    "D77": "=IF(D74-D76>0,D74-D76,0)",
+    "D81": "=IF(D79-D80>0,D79-D80,0)",
+    "D82": "=IF(D80-D79>0,D80-D79,0)",
+    "D84": "=IF(D81-D83>0,D81-D83,0)",
+    "C86": "=IF(D77+D84>0,D77+D84,0)",
+})
+# Preliminarni rezultat takes line 61 from where it is entered now (Ostvareni iznosi).
+FORMULAS["preliminarni"]["G13"] = "='Poreski bilans'!D76"
 # Subtotals (user, 2026-11-25): every section heading with a Roman numeral (the shaded rows I-IX)
 # that has at least one line of the line 59 formula shows, in its Prekoracenje, the signed sum of
 # those lines' overruns ("-" lines subtract). Rows of the headings, in order, with the row that
@@ -242,9 +259,25 @@ for _heading, _lines in SECTION_SUBTOTALS.items():
         f"{'-' if r in MINUS_OVERRUN_ROWS else '+'}E{r}" for r in _lines
     )
 
+# Line 1 Dobitak (row 7) and line 3 Gubitak (row 9) come from Klasa 5 (C3) and Klasa 6 (D3)
+# (user, 2026-12-13): Klasa 6 - Klasa 5 when positive goes into line 1, Klasa 5 - Klasa 6 when
+# positive (a loss) into line 3, each in Priznati iznosi and Ostvareni iznosi alike; the other
+# line is 0. Computed, so not entered by hand. C7 is the workbook's own formula.
+PROFIT_LOSS_FORMULAS = {
+    "C7": "=IF(D3>C3,D3-C3,0)",
+    "D7": "=IF(D3>C3,D3-C3,0)",
+    "C9": "=IF(C3>D3,C3-D3,0)",
+    "D9": "=IF(C3>D3,C3-D3,0)",
+}
+FORMULAS["poreski-bilans"].update(PROFIT_LOSS_FORMULAS)
+
 ADDED_FORMULAS: dict[str, frozenset[str]] = {
     "uporedo": frozenset({"E10", "E11", "E14", "E17", "E18", "E21", "E22", "E25"}),
-    "poreski-bilans": frozenset({*(f"E{r}" for r in (*OVERRUN_ROWS, *ZERO_OVERRUN_ROWS, *SECTION_SUBTOTALS)), "C86", "E74", "E75"}),
+    "poreski-bilans": frozenset({
+        *(f"E{r}" for r in (*OVERRUN_ROWS, *ZERO_OVERRUN_ROWS, *SECTION_SUBTOTALS)), "C86", "D7", "C9", "D9",
+        "D74", "D75", "D77", "D81", "D82", "D84",
+    }),
+    "preliminarni": frozenset({"G13"}),
 }
 
 

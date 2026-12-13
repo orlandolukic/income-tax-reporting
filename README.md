@@ -78,7 +78,7 @@ Users: migration 0007 created the user `nikola` (same password as before) in `ap
 
 ## Prerequisites
 
-- Python 3.11+
+- Python 3.14+ (the backend relies on lazily evaluated annotations; 3.12 fails to import `app.pb1`)
 - Node.js 20+
 - VS Code (recommended extensions: Python, ESLint)
 

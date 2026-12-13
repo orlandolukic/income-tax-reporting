@@ -105,6 +105,10 @@ class Pb1CellOut(BaseModel):
     # < 0 green with its minus; bold on a soft background of its own (user, 2026-11-25).
     subtotal: bool = False
     green: bool = False  # shown green (such an overrun > 0, a negative subtotal; for the PDF)
+    # Klasa 5 / Klasa 6 with a simulation's additional expenses / incomes (not stored).
+    simulated: bool = False
+    # A unit written after the value (user, 2026-12-13: lines 59-62 as "XX.XXX,XX RSD").
+    unit: str | None = None
 
 
 class Pb1RowOut(BaseModel):
@@ -123,6 +127,18 @@ class Pb1HeadFigure(BaseModel):
     label: str
     row: int  # the value's cell in `head` (row, column)
     column: str
+
+
+class Pb1Simulation(BaseModel):
+    """Additional expenses (added to Klasa 5) and incomes (added to Klasa 6) of a simulation
+    (user, 2026-12-13); nothing of it is stored."""
+
+    expenses: float = 0.0
+    income: float = 0.0
+
+    @property
+    def active(self) -> bool:
+        return bool(self.expenses or self.income)
 
 
 class Pb1Table(BaseModel):
@@ -158,6 +174,10 @@ class Pb1Table(BaseModel):
     final_done: bool = False  # the final report is done (locked until unlocked)
     submitted_at: datetime | None = None  # the report is submitted (date and time)
     locked: bool = False  # nothing can be changed in this report (done, or not created yet)
+    # A simulation is shown (user, 2026-12-13): Klasa 5 / 6 include its additions and every
+    # formula follows them; fields stay editable (saved as real values) except Klasa 5 / 6;
+    # nothing of the simulation is stored.
+    simulation: Pb1Simulation | None = None
 
 
 class Pb1CellUpdate(BaseModel):
@@ -586,13 +606,18 @@ def _results(calc: Calculator) -> Pb1Results:
     )
 
 
-def _calculator(form: Pb1Form, edits: dict[str, TabEdits]) -> Calculator:
+def _calculator(
+    form: Pb1Form, edits: dict[str, TabEdits], overrides: dict[tuple[str, str], float] | None = None,
+) -> Calculator:
     """Evaluates the formulas of this company's form. Inputs: form cells as shown (edits
     included); helper cells outside the form from the file for the file's company, else empty;
-    a tax with a negative tax base is 0 (LOSS_RULES)."""
+    a tax with a negative tax base is 0 (LOSS_RULES). `overrides` replaces input cells (tab,
+    address) for a simulation; nothing is stored."""
     calc: Calculator
 
     def input_value(tab: str, address: str) -> CellValue:
+        if overrides and (tab, address) in overrides:
+            return overrides[(tab, address)]
         if (tab, address) in variant.loss_rules and _loss_zeroed(calc, tab, address):
             return 0.0
         column, row = split_address(address)
@@ -627,12 +652,32 @@ def _computed_values(form: Pb1Form, calc: Calculator) -> list[Pb1ComputedCell]:
     return computed
 
 
-def build_pb1_table(form: Pb1Form) -> Pb1Table:
+def _simulation_overrides(calc: Calculator, simulation: Pb1Simulation) -> dict[tuple[str, str], float]:
+    """Klasa 5 / Klasa 6 with a simulation's additions (from the current values)."""
+    def number(tab: str, address: str) -> float:
+        return result_value(calc.value(tab, address)) or 0.0
+
+    return {
+        RESULT_CLASS_5: round(number(*RESULT_CLASS_5) + simulation.expenses, 2),
+        RESULT_CLASS_6: round(number(*RESULT_CLASS_6) + simulation.income, 2),
+    }
+
+
+def build_pb1_table(form: Pb1Form, simulation: Pb1Simulation | None = None) -> Pb1Table:
+    """The tab as shown. With an active `simulation` Klasa 5 / 6 include its additions (and are
+    not editable), every formula of the form follows them; the other fields stay editable and are
+    saved as real values; nothing of the simulation is stored."""
     sheet = form.sheet
     # A form built from another year's workbook: its texts name that year; move them on.
     delta = form.year - form.template_year if form.template_year else 0
     edits = _all_edits(form)
     calc = _calculator(form, edits)
+    simulated: dict[tuple[str, str], float] = {}
+    if simulation is not None and simulation.active:
+        simulated = _simulation_overrides(calc, simulation)
+        calc = _calculator(form, edits, simulated)
+    else:
+        simulation = None
     computed = computed_cells(form.pb1).get(form.tab, set())
     company_edits = edits[form.tab][1]
     comment_column = sheet.spec.comment_column
@@ -647,8 +692,13 @@ def build_pb1_table(form: Pb1Form) -> Pb1Table:
             if formula:
                 # Computed with the workbook's formula from the current values; read-only.
                 value, kind, edit = result_value(calc.value(form.tab, f"{key}{row_number}")), None, None
+                if (row_number, key) in sheet.spec.blank_zero_cells and not value:
+                    out[key] = Pb1CellOut(formula=True)  # nothing to show (e.g. line 60 without a loss)
+                    continue
             else:
                 value, kind, edit = _cell_view(form, form.tab, row_number, key, cell, edits[form.tab])
+                if (form.tab, f"{key}{row_number}") in simulated:
+                    value = simulated[(form.tab, f"{key}{row_number}")]
                 is_comment = key == comment_column and row_number > sheet.head_end
                 if kind is None and not is_comment and (row_number, key) != sheet.spec.company_name_cell:
                     value = shift_years(value, delta)
@@ -667,7 +717,9 @@ def build_pb1_table(form: Pb1Form) -> Pb1Table:
                     and (row_number, key) not in sheet.spec.plain_cells
                 ),
                 amount=cell.amount,
-                editable=kind is not None and not form.locked,
+                # During a simulation everything stays editable (user, 2026-12-13) and is saved as a
+                # real value; only Klasa 5 / 6, which show the simulated amounts, are not.
+                editable=kind is not None and not form.locked and (form.tab, f"{key}{row_number}") not in simulated,
                 number=kind in ("amount", "number", "months"),
                 edited=edit is not None,
                 fill=cell.fill,
@@ -677,7 +729,12 @@ def build_pb1_table(form: Pb1Form) -> Pb1Table:
                 minus=minus,
                 subtotal=subtotal,
                 green=(positive and minus) or (subtotal and _is_number(value) and float(value) < 0),
+                simulated=(form.tab, f"{key}{row_number}") in simulated,
             )
+        for key, shown in out.items():
+            # A value written with its unit (user, 2026-12-13), not an empty cell.
+            if (row_number, key) in sheet.spec.unit_cells and (shown.amount or shown.value is not None):
+                shown.unit = "RSD"
         description = cells.get("B")
         shaded = row_number > sheet.head_end and bool(
             description and description.bold and str(description.value or "").strip()
@@ -689,6 +746,10 @@ def build_pb1_table(form: Pb1Form) -> Pb1Table:
         head.append(_head_result_row(form, calc, head))
     summary = [r for r in rows if start is not None and r.row >= start]
     rows = [r for r in rows if r.row > sheet.head_end and (start is None or r.row < start)]
+    # Closing rows shown as the form's last section (user, 2026-12-13: V. Poreska osnovica, line 69).
+    closing_lines = dict(sheet.spec.closing_lines)
+    rows += [_closing_line(r, closing_lines[r.row]) for r in summary if r.row in closing_lines]
+    summary = [r for r in summary if r.row not in closing_lines]
 
     def column_out(k: str) -> Pb1Column:
         return Pb1Column(
@@ -711,8 +772,20 @@ def build_pb1_table(form: Pb1Form) -> Pb1Table:
         comment_column=comment_column, loss=_loss(calc), results=_results(calc),
         report=form.report, preliminary_done=form.state.preliminary_done, gfi_done=form.state.gfi_done,
         final_created=form.state.final_created, final_done=form.state.final_done,
-        submitted_at=form.state.submitted_at, locked=form.locked,
+        submitted_at=form.state.submitted_at, locked=form.locked, simulation=simulation,
     )
+
+
+def _closing_line(row: Pb1RowOut, number: int | None) -> Pb1RowOut:
+    """A closing row as a form row: the section heading (number None, shaded) or a line with its
+    number, its value (column C) in the middle column D; read-only (a formula)."""
+    cells = {key: Pb1CellOut() for key in row.cells}
+    description = row.cells.get("B") or Pb1CellOut()
+    cells["B"] = description.model_copy(update={"bold": number is None})
+    if number is not None:
+        cells["A"] = Pb1CellOut(value=number)
+        cells["D"] = row.cells.get("C") or Pb1CellOut()
+    return Pb1RowOut(row=row.row, cells=cells, shaded=number is None)
 
 
 def _head_result_row(form: Pb1Form, calc: Calculator, head: list[Pb1RowOut]) -> Pb1RowOut:
@@ -856,18 +929,222 @@ def save_pb1_cell(
     )
 
 
+class Pb1SimulationIn(BaseModel):
+    """Additional expenses (added to Klasa 5) and incomes (added to Klasa 6) to try out."""
+
+    expenses: float = 0.0
+    income: float = 0.0
+
+
+class Pb1SimulationFigure(BaseModel):
+    key: str  # klasa5, klasa6, accounting, base, tax, advance
+    label: str
+    current: float
+    simulated: float
+
+
+class Pb1SimulationOut(BaseModel):
+    report: str
+    figures: list[Pb1SimulationFigure]
+    loss_current: bool  # the tax base is negative (tax loss): tax and advance are 0
+    loss_simulated: bool
+
+
+def simulate_pb1(year: int, row: int, expenses: float, income: float, user: str, report: str | None = None) -> Pb1SimulationOut:
+    """What-if (user, 2026-12-13): the company's Poreski bilans results with `expenses` added to
+    Klasa 5 and `income` added to Klasa 6, computed with the form's own formulas (every line, the
+    tax base, the tax rate of the company type, the loss rule), next to the current ones. Nothing
+    is stored; works on locked reports too. Raises Pb1EditError."""
+    for amount in (expenses, income):
+        if not math.isfinite(amount):
+            raise Pb1EditError(status.HTTP_422_UNPROCESSABLE_CONTENT, "Iznos mora biti broj.")
+    form = load_pb1_form(year, row, DEFAULT_TAB, user, report=report)
+    edits = _all_edits(form, user)
+    current = _calculator(form, edits)
+
+    def number(calc: Calculator, tab: str, address: str) -> float:
+        return result_value(calc.value(tab, address)) or 0.0
+
+    klasa5, klasa6 = number(current, *RESULT_CLASS_5), number(current, *RESULT_CLASS_6)
+    simulated = _calculator(form, edits, {
+        RESULT_CLASS_5: round(klasa5 + expenses, 2), RESULT_CLASS_6: round(klasa6 + income, 2),
+    })
+    base_tab, base_address = current.variant.base
+    column, base_row = split_address(base_address)
+    tax_address, advance_address = f"{column}{base_row + 1}", f"{column}{base_row + 2}"
+    # The closing rows' labels as the page shows them (e.g. "Porez 15%" / "Porez (10%)").
+    table = build_pb1_table(form)
+    labels = {r.row: str(r.cells["B"].value) for r in table.summary if "B" in r.cells and r.cells["B"].value}
+    rows = [
+        ("klasa5", "Klasa 5 (rashodi)", RESULT_CLASS_5),
+        ("klasa6", "Klasa 6 (prihodi)", RESULT_CLASS_6),
+        ("accounting", "Knjigovodstveni rezultat (6 - 5)", None),
+        ("base", "Poreski rezultat (poreska osnovica)", (base_tab, base_address)),
+        ("tax", labels.get(base_row + 1, "Porez"), (base_tab, tax_address)),
+        ("advance", labels.get(base_row + 2, "Mesečna akontacija"), (base_tab, advance_address)),
+    ]
+    figures = []
+    for key, label, cell in rows:
+        if cell is None:
+            now = number(current, *RESULT_CLASS_6) - number(current, *RESULT_CLASS_5)
+            then = number(simulated, *RESULT_CLASS_6) - number(simulated, *RESULT_CLASS_5)
+        else:
+            now, then = number(current, *cell), number(simulated, *cell)
+        figures.append(Pb1SimulationFigure(key=key, label=label, current=round(now, 2) + 0.0, simulated=round(then, 2) + 0.0))
+    logger.info("PB-1 simulation of '%s' (row %d, %s, %s) by '%s': expenses %+.2f, income %+.2f",
+                form.company.name, row, year, form.report, user, expenses, income)
+    return Pb1SimulationOut(report=form.report, figures=figures,
+                            loss_current=_loss(current) is not None, loss_simulated=_loss(simulated) is not None)
+
+
+@router.post("/pb1-simulation")
+def post_pb1_simulation(
+    year: int, row: int, simulation: Pb1SimulationIn, report: str | None = None, username: str = Depends(require_user),
+) -> Pb1SimulationOut:
+    try:
+        return simulate_pb1(year, row, simulation.expenses, simulation.income, username, report=report)
+    except Pb1EditError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from None
+
+
+# --- The kept simulation (user, 2026-12-13) ----------------------------------------------------
+# The lines of a report's simulation are stored (pb1_simulation), so the simulation goes on where
+# it was left when the report is opened again, and the company list shows that it is under way.
+
+
+class Pb1SimulationLine(BaseModel):
+    side: Literal["expense", "income"]
+    text: str = ""
+    amount: str = ""  # as typed, e.g. "1.234,56"
+    value: float = 0.0  # its number (0 when empty)
+    # Where the line comes from: None typed in the popup; "balance" added on the balance check page
+    # (user, 2026-12-13: a class 4 konto with a debit balance taken into the expenses), with its konto.
+    origin: Literal["balance"] | None = None
+    konto: str | None = None
+
+
+class Pb1SimulationLinesIn(BaseModel):
+    lines: list[Pb1SimulationLine]
+
+
+class Pb1SimulationLinesOut(BaseModel):
+    report: str
+    lines: list[Pb1SimulationLine] = []
+    expenses: float = 0.0
+    income: float = 0.0
+    updated_by: str | None = None
+    updated_at: datetime | None = None
+
+
+def _simulation_company_year(session, year: int, row: int, report: str):
+    from app.models import CompanyYear  # noqa: PLC0415
+    from sqlalchemy import select  # noqa: PLC0415
+
+    if report not in (PRELIMINARY, FINAL):
+        raise Pb1EditError(422, "Nepoznat izveštaj.")
+    cy = session.scalar(select(CompanyYear).where(CompanyYear.year == year, CompanyYear.source_row == row))
+    if cy is None:
+        raise Pb1EditError(404, f"U godini {year} nema firme u redu {row}.")
+    return cy
+
+
+def simulation_lines(year: int, row: int, report: str) -> Pb1SimulationLinesOut:
+    from app.db import session_scope  # noqa: PLC0415
+    from app.models import Pb1SimulationLines  # noqa: PLC0415
+
+    with session_scope() as session:
+        cy = _simulation_company_year(session, year, row, report)
+        stored = session.get(Pb1SimulationLines, (cy.id, report))
+        if stored is None:
+            return Pb1SimulationLinesOut(report=report)
+        return Pb1SimulationLinesOut(
+            report=report, lines=[Pb1SimulationLine(**line) for line in stored.lines], expenses=stored.expenses,
+            income=stored.income, updated_by=stored.updated_by, updated_at=stored.updated_at,
+        )
+
+
+def save_simulation_lines(year: int, row: int, report: str, lines: list[Pb1SimulationLine], user: str) -> Pb1SimulationLinesOut:
+    """Stores the lines (replacing the stored ones); no lines removes the simulation."""
+    from datetime import timezone  # noqa: PLC0415
+
+    from app.db import session_scope  # noqa: PLC0415
+    from app.models import Pb1SimulationLines  # noqa: PLC0415
+
+    for line in lines:
+        if not math.isfinite(line.value):
+            raise Pb1EditError(422, "Iznos simulacije mora biti broj.")
+    expenses = round(sum(line.value for line in lines if line.side == "expense"), 2) + 0.0
+    income = round(sum(line.value for line in lines if line.side == "income"), 2) + 0.0
+    with session_scope() as session:
+        cy = _simulation_company_year(session, year, row, report)
+        stored = session.get(Pb1SimulationLines, (cy.id, report))
+        if not lines:
+            if stored is not None:
+                session.delete(stored)
+                logger.info("PB-1 simulation of row %d (%s, %s) ended by '%s'", row, year, report, user)
+        else:
+            if stored is None:
+                stored = Pb1SimulationLines(company_year_id=cy.id, report=report)
+                session.add(stored)
+            stored.lines = [line.model_dump() for line in lines]
+            stored.expenses, stored.income = expenses, income
+            stored.updated_by, stored.updated_at = user, datetime.now(timezone.utc)
+            logger.info("PB-1 simulation of row %d (%s, %s) kept by '%s': %d lines, expenses %+.2f, income %+.2f",
+                        row, year, report, user, len(lines), expenses, income)
+    return simulation_lines(year, row, report)
+
+
+def simulations_under_way(year: int) -> dict[int, list[str]]:
+    """Company rows of a year whose simulation adds something -> their reports (company list)."""
+    from sqlalchemy import or_, select  # noqa: PLC0415
+
+    from app.db import session_scope  # noqa: PLC0415
+    from app.models import CompanyYear, Pb1SimulationLines  # noqa: PLC0415
+
+    out: dict[int, list[str]] = {}
+    with session_scope() as session:
+        for source_row, report in session.execute(
+            select(CompanyYear.source_row, Pb1SimulationLines.report)
+            .join(Pb1SimulationLines, Pb1SimulationLines.company_year_id == CompanyYear.id)
+            .where(CompanyYear.year == year, or_(Pb1SimulationLines.expenses != 0, Pb1SimulationLines.income != 0))
+        ).all():
+            out.setdefault(source_row, []).append(report)
+    return out
+
+
+@router.get("/pb1-simulation/lines")
+def get_simulation_lines(year: int, row: int, report: str, username: str = Depends(require_user)) -> Pb1SimulationLinesOut:
+    try:
+        return simulation_lines(year, row, report)
+    except Pb1EditError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from None
+
+
+@router.put("/pb1-simulation/lines")
+def put_simulation_lines(year: int, row: int, report: str, body: Pb1SimulationLinesIn,
+                         username: str = Depends(require_user)) -> Pb1SimulationLinesOut:
+    try:
+        return save_simulation_lines(year, row, report, body.lines, username)
+    except Pb1EditError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from None
+
+
 @router.get("/pb1", response_model_exclude_defaults=True)
 @router.get("/pb1/{tab}", response_model_exclude_defaults=True)
 def get_pb1(
-    year: int, row: int, tab: str = DEFAULT_TAB, report: str | None = None, username: str = Depends(require_user)
+    year: int, row: int, tab: str = DEFAULT_TAB, report: str | None = None,
+    sim_expenses: float = 0.0, sim_income: float = 0.0, username: str = Depends(require_user)
 ) -> Pb1Table:
     """One tab of the company's PB-1 form (default: Poreski bilans) in one of its reports
-    (default: see load_pb1_form), with the edits applied."""
+    (default: see load_pb1_form), with the edits applied; with sim_expenses / sim_income the
+    simulation's figures (nothing stored, nothing editable)."""
+    if not (math.isfinite(sim_expenses) and math.isfinite(sim_income)):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Iznos mora biti broj.")
     try:
         form = load_pb1_form(year, row, tab, username, report=report)
     except Pb1EditError as exc:
         raise HTTPException(exc.status_code, str(exc)) from None
-    table = build_pb1_table(form)
+    table = build_pb1_table(form, Pb1Simulation(expenses=sim_expenses, income=sim_income))
     logger.info(
         "PB-1 %s %s for '%s' (row %d, %s): %s, %d entered", form.report, tab, form.company.name, row, year,
         "values" if form.has_values else "empty template", table.entered,

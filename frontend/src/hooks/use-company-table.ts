@@ -33,6 +33,8 @@ export type CompanyTableData = {
   columns: CompanyColumn[];
   rows: CompanyRow[];
   stats?: TableStats;
+  // Companies (row) with a simulation under way -> its reports ("preliminary" / "final").
+  simulations?: Record<string, string[]>;
 };
 
 export type PendingValue = { row: number; column: string; value: number | string | null };

@@ -9,6 +9,8 @@ import GlobalSettingsPage from "./pages/GlobalSettingsPage";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import MigrationPage from "./pages/MigrationPage";
+import CompanyBalancePage from "./pages/CompanyBalancePage";
+import CompanyFetchPage from "./pages/CompanyFetchPage";
 import Pb1Page from "./pages/Pb1Page";
 
 export default function App() {
@@ -32,6 +34,8 @@ export default function App() {
                 <Route path="/company-registry" element={<Navigate to="/edit-company-data" replace />} />
                 <Route path="/migration" element={<MigrationPage />} />
                 <Route path="/global-settings" element={<GlobalSettingsPage />} />
+                <Route path="/companies/:year/:row/preuzimanje" element={<CompanyFetchPage />} />
+                <Route path="/companies/:year/:row/salda" element={<CompanyBalancePage />} />
                 <Route path="/companies/:year/:row/pb1" element={<Pb1Page />} />
                 <Route path="/companies/:year/:row/pb1/:tab" element={<Pb1Page />} />
               </Route>

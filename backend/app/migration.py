@@ -85,11 +85,19 @@ YEAR_TABLES: dict[str, str] = {
     "pb1_company_edit": "construct: not carried (company values of both reports start empty) | delete: removed",
     "pb1_report_state": "construct: not carried (a new year starts with the preliminary report) | delete: removed",
     "pb1_report_event": "construct: not carried (history of the source year's reports) | delete: removed",
+    "pb1_simulation": "construct: not carried (a simulation belongs to its year's report) | delete: removed (cascade with company_year)",
+    "tim_report": "construct: not carried (each year's books are fetched from TIM for that year) | delete: removed (cascade with company_year)",
+    "tim_konto_analytic": "construct: not carried (each year's konto cards are fetched from TIM for that year) | delete: removed (cascade with company_year)",
 }
 # Not tied to a year: kept by construction and deletion (unused companies / lookups are removed
 # by delete_year after its year's rows are gone).
 # pb1_comment: the PB-1 comments, one set for every year and company (Global Settings).
-GLOBAL_TABLES = frozenset({"company", "referent", "office", "app_user", "user_session", "pb1_comment"})
+# app_setting: system settings (Global Settings), e.g. the TIM automatizacija server.
+# pb1_konto_choice: per company (every year uses it, so a construction carries it as it is); removed
+# with its company (cascade) when no year has the company any more.
+GLOBAL_TABLES = frozenset({
+    "company", "referent", "office", "app_user", "user_session", "pb1_comment", "app_setting", "pb1_konto_choice",
+})
 
 
 def check_table_policies() -> None:

@@ -28,11 +28,13 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    false,
     true,
     BigInteger,
     Boolean,
     CheckConstraint,
     DateTime,
+    Float,
     ForeignKey,
     ForeignKeyConstraint,
     Integer,
@@ -44,6 +46,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 BigId = BigInteger()
@@ -433,6 +436,99 @@ class Pb1Comment(Base):
     value_text: Mapped[str | None] = mapped_column(Text)  # a comment or konto numbers
     # "workbook" (filled by the PB-1 import) or "app" (added on Global Settings)
     source: Mapped[str] = mapped_column(Text)
+    updated_by: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+# --- Global settings and TIM automatizacija -----------------------------------------------
+
+
+class AppSetting(Base):
+    """A setting of the whole system (Global Settings page), one value per key, e.g. the address
+    and API key of the TIM automatizacija server (app/tim.py, user 2026-12-13)."""
+
+    __tablename__ = "app_setting"
+
+    key: Mapped[str] = mapped_column(String(50), primary_key=True)
+    value: Mapped[str] = mapped_column(Text)
+    updated_by: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+TIM_REPORT_PARTS = ("synthetic", "analytic")
+
+
+class TimReport(Base):
+    """A company year's report fetched from TIM automatizacija (user, 2026-12-12): the whole
+    synthetic ("sintetika") and / or analytic ("analitika") report of TiM ERP for the year, as
+    the TIM API returned it (columns, groups, rows, totals). A fetch again replaces it. Removed
+    with its company year (cascade)."""
+
+    __tablename__ = "tim_report"
+    __table_args__ = (
+        CheckConstraint("part IN (" + ", ".join(f"'{p}'" for p in TIM_REPORT_PARTS) + ")", name="part"),
+    )
+
+    company_year_id: Mapped[int] = mapped_column(ForeignKey("company_year.id", ondelete="CASCADE"), primary_key=True)
+    part: Mapped[str] = mapped_column(String(20), primary_key=True)
+    tim_company_id: Mapped[str] = mapped_column(Text)  # the company's id in the TIM API
+    tim_company_name: Mapped[str] = mapped_column(Text)
+    row_count: Mapped[int] = mapped_column(Integer)
+    data: Mapped[dict] = mapped_column(JSONB)
+    fetched_by: Mapped[str] = mapped_column(Text)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class TimKontoAnalytic(Base):
+    """The analytic card of one konto (TiM ERP "Analitička kartica" filtered by the konto), fetched
+    from TIM automatizacija when the user opens the konto (user, 2026-12-13); its entries as the
+    TIM API returned them. The konta fetched are remembered: a new fetch of the report fetches
+    them again. Removed with its company year (cascade)."""
+
+    __tablename__ = "tim_konto_analytic"
+
+    company_year_id: Mapped[int] = mapped_column(ForeignKey("company_year.id", ondelete="CASCADE"), primary_key=True)
+    konto: Mapped[str] = mapped_column(String(20), primary_key=True)
+    row_count: Mapped[int] = mapped_column(Integer)
+    data: Mapped[dict] = mapped_column(JSONB)
+    fetched_by: Mapped[str] = mapped_column(Text)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Pb1SimulationLines(Base):
+    """The simulation of additional expenses / incomes of one PB-1 report (user, 2026-12-13: kept,
+    so it goes on where it was left, and the company list shows it): its lines as typed (side,
+    description, amount text and value) and their sums. Removed with the company year (cascade);
+    a simulation without lines is not stored."""
+
+    __tablename__ = "pb1_simulation"
+    __table_args__ = (CheckConstraint("report IN ('preliminary', 'final')", name="report"),)
+
+    company_year_id: Mapped[int] = mapped_column(ForeignKey("company_year.id", ondelete="CASCADE"), primary_key=True)
+    report: Mapped[str] = mapped_column(String(20), primary_key=True)
+    lines: Mapped[list] = mapped_column(JSONB)
+    expenses: Mapped[float] = mapped_column(Float)  # added to Klasa 5
+    income: Mapped[float] = mapped_column(Float)  # added to Klasa 6
+    updated_by: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Pb1KontoChoice(Base):
+    """The konta of the synthetic report chosen for one PB-1 field of a company ("Izbor iz konta",
+    user 2026-12-13): the konto codes and the TIM amount column summed. Without a row the field
+    uses its defaults (the konta of its Konto column). Per company, so every year and both reports
+    use it; removed with the company (cascade)."""
+
+    __tablename__ = "pb1_konto_choice"
+
+    company_id: Mapped[int] = mapped_column(ForeignKey("company.id", ondelete="CASCADE"), primary_key=True)
+    tab: Mapped[str] = mapped_column(String(30), primary_key=True)
+    row: Mapped[int] = mapped_column(Integer, primary_key=True)
+    col: Mapped[str] = mapped_column(String(3), primary_key=True)
+    konta: Mapped[list] = mapped_column(JSONB)  # konto codes, as in the report
+    amount_column: Mapped[str] = mapped_column(Text)  # e.g. "Duguje"
+    # Write the sum without its sign (user, 2026-12-13: the form's formula already subtracts it).
+    absolute: Mapped[bool] = mapped_column(Boolean, server_default=false())
     updated_by: Mapped[str] = mapped_column(Text)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 

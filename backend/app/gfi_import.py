@@ -225,6 +225,16 @@ def _statuses_not_empty(source: SourceTable, field_of: dict[str, str]) -> Source
     return dataclasses.replace(source, rows=rows)
 
 
+def _statuses_zero(source: SourceTable, field_of: dict[str, str]) -> SourceTable:
+    """The table as the app shows it right after the import: every status value 0."""
+    status_cols = [col for col, field in field_of.items() if field in NUMERIC_FIELDS]
+    rows = {
+        row: {col: dataclasses.replace(cell, value=0) if col in status_cols else cell for col, cell in cells.items()}
+        for row, cells in source.rows.items()
+    }
+    return dataclasses.replace(source, rows=rows)
+
+
 def _details_upper_case(source: SourceTable, field_of: dict[str, str]) -> SourceTable:
     """NAZIV, REFERENT and office are stored in upper case (user's rule, 2026-11-14), snapshot and
     current value alike; a REFERENT / office written as "-" is empty ("-" is how the app shows an
@@ -268,7 +278,10 @@ def import_year(year: int, replace: bool, dry_run: bool, user: str) -> None:
     with session_scope() as session:
         _remove_previous_import(session, year, replace)
 
-        expected = build_company_table(source, {})
+        # The app shows the status columns' current values (0 after an import, set only by the
+        # PB-1 report steps), so the expected table has 0 there too (formulas follow); the
+        # snapshot below keeps the workbook's values.
+        expected = build_company_table(_statuses_zero(source, field_of), {})
 
         if session.get(ReportingYear, year) is None:
             session.add(ReportingYear(year=year))

@@ -1,0 +1,157 @@
+import { ArrowLeft, ArrowRight, Check, CloudDownload, FileText, Scale } from "lucide-react";
+import type { ReactNode } from "react";
+import { Link } from "react-router";
+import { Button } from "@/components/ui/button";
+import type { CompanyInfo } from "@/hooks/use-company-info";
+import { cn } from "@/lib/utils";
+
+/**
+ * The work steps of a company year (user, 2026-12-13): 1. "Preuzimanje" (fetching the report
+ * from TIM automatizacija, with the specification of the konta), 2. "Provera salda" (a last look at
+ * the konto balances; amounts can be taken into the simulation), 3. the PB-1 / PPDG-1S form. Each
+ * step is a page; this bar links them (also from the form back to the first two).
+ */
+export type CompanyStep = "preuzimanje" | "salda" | "obrazac";
+
+export function stepUrl(year: number, row: number, step: CompanyStep): string {
+  if (step === "preuzimanje") return `/companies/${year}/${row}/preuzimanje`;
+  if (step === "salda") return `/companies/${year}/${row}/salda`;
+  return `/companies/${year}/${row}/pb1`;
+}
+
+export function CompanySteps({
+  year,
+  row,
+  active,
+  formLabel,
+  fetched,
+  onLeave,
+  className,
+}: {
+  year: number;
+  row: number;
+  active: CompanyStep;
+  formLabel: string; // "PB-1" / "PPDG-1S"
+  fetched: boolean; // the report is fetched: steps 2 and 3 can be opened
+  // Leaving the page (the form saves first): the link's target; default plain navigation.
+  onLeave?: (to: string) => void;
+  className?: string;
+}) {
+  const steps: { key: CompanyStep; label: string; icon: typeof Scale }[] = [
+    { key: "preuzimanje", label: "Preuzimanje", icon: CloudDownload },
+    { key: "salda", label: "Provera salda", icon: Scale },
+    { key: "obrazac", label: formLabel, icon: FileText },
+  ];
+  const index = steps.findIndex((s) => s.key === active);
+  return (
+    <nav aria-label="Koraci rada" className={cn("flex items-center gap-1", className)}>
+      {steps.map((step, i) => {
+        const to = stepUrl(year, row, step.key);
+        const current = step.key === active;
+        const disabled = !fetched && step.key !== "preuzimanje";
+        const Icon = i < index ? Check : step.icon;
+        const content = (
+          <>
+            <span
+              className={cn(
+                "flex size-5 items-center justify-center rounded-full text-[11px] font-semibold",
+                current ? "bg-brand text-brand-foreground" : "bg-muted text-muted-foreground",
+              )}
+            >
+              {i + 1}
+            </span>
+            <Icon className="size-3.5" />
+            {step.label}
+          </>
+        );
+        return (
+          <span key={step.key} className="flex items-center gap-1">
+            {i > 0 && <span className="bg-border h-px w-3" aria-hidden />}
+            {disabled || current ? (
+              <span
+                aria-current={current ? "step" : undefined}
+                aria-disabled={disabled || undefined}
+                title={disabled ? "Prvo preuzmite izveštaj iz TIM automatizacije." : undefined}
+                className={cn(
+                  "flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs font-medium",
+                  current && "border-brand/50 bg-brand/10 text-brand",
+                  disabled && "text-muted-foreground cursor-not-allowed opacity-60",
+                )}
+              >
+                {content}
+              </span>
+            ) : (
+              <Link
+                to={to}
+                onClick={(e) => {
+                  if (!onLeave) return;
+                  e.preventDefault();
+                  onLeave(to);
+                }}
+                className="hover:bg-accent flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs font-medium"
+              >
+                {content}
+              </Link>
+            )}
+          </span>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** The header of the step pages 1 and 2: Back, the company, its type, the steps. */
+export function CompanyStepHeader({
+  year,
+  row,
+  active,
+  info,
+  fetched,
+  children,
+}: {
+  year: number;
+  row: number;
+  active: CompanyStep;
+  info: CompanyInfo | null;
+  fetched: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+        <Button variant="outline" size="sm" className="h-7" asChild>
+          <Link to="/">
+            <ArrowLeft />
+            Nazad
+          </Link>
+        </Button>
+        <h1 className="text-xl font-bold tracking-tight">{info?.name ?? "Firma"}</h1>
+        <p className="text-muted-foreground text-sm">
+          {info?.form_label ?? "PB-1"} · {year}
+          {info?.pib && ` · PIB ${info.pib}`}
+        </p>
+        {children}
+      </div>
+      <CompanySteps year={year} row={row} active={active} formLabel={info?.form_label ?? "PB-1"} fetched={fetched} />
+    </div>
+  );
+}
+
+/** "Dalje": the next step, at the end of a step page. */
+export function NextStepButton({ to, label, disabled }: { to: string; label: string; disabled?: boolean }) {
+  if (disabled)
+    return (
+      <Button disabled>
+        {label}
+        <ArrowRight />
+      </Button>
+    );
+  return (
+    <Button asChild>
+      <Link to={to}>
+        {label}
+        <ArrowRight />
+      </Link>
+    </Button>
+  );
+}

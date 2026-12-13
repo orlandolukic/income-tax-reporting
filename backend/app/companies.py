@@ -72,6 +72,8 @@ class CompanyTable(BaseModel):
     columns: list[Column]
     rows: list[Row]
     stats: TableStats | None = None  # omitted when the workbook layout is unknown
+    # Companies (row) with a simulation under way -> its reports (user, 2026-12-13: shown on Home).
+    simulations: dict[int, list[str]] = {}
 
 
 class CellUpdate(BaseModel):
@@ -191,6 +193,9 @@ def get_companies(year: int, username: str = Depends(require_user)) -> CompanyTa
     store = get_gfi_store()
     source, edits = store.load(year)
     table = _with_types(build_company_table(source, edits), year)
+    from app.pb1 import simulations_under_way  # noqa: PLC0415
+
+    table.simulations = simulations_under_way(year)
     logger.info(
         "Loaded %d company rows for %s from %s (%s, %d edits)",
         len(table.rows), year, source.workbook, store.name, len(edits),

@@ -194,3 +194,34 @@ export function parseNumberInput(input: string): number | null | undefined {
   const value = Number(s);
   return Number.isFinite(value) ? value : undefined;
 }
+
+/**
+ * An amount input formatted while it is typed (user, 2026-12-13: XX.XXX,XX): the integer part
+ * grouped with "." by thousands, "," for the decimals (at most two), an optional leading minus.
+ * A "." typed at the end (the decimal key of an English keyboard) becomes "," when there is no
+ * decimal comma yet. Anything else is dropped. `previous` is the field's text before the key.
+ */
+export function formatAmountTyping(text: string, previous = ""): string {
+  let s = text.replace(/\s/g, "");
+  if (s.endsWith(".") && !previous.endsWith(".") && !s.slice(0, -1).includes(",") && s.length > previous.length) {
+    s = `${s.slice(0, -1)},`;
+  }
+  const negative = s.startsWith("-");
+  s = s.replace(/[^\d,]/g, "");
+  const comma = s.indexOf(",");
+  let integer = comma === -1 ? s : s.slice(0, comma);
+  const decimals = comma === -1 ? null : s.slice(comma + 1).replace(/,/g, "").slice(0, 2);
+  integer = integer.replace(/^0+(?=\d)/, "");
+  if (integer === "" && decimals !== null) integer = "0";
+  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, THOUSANDS_SEPARATOR);
+  return (negative ? "-" : "") + grouped + (decimals !== null ? DECIMAL_SEPARATOR + decimals : "");
+}
+
+/** The amount input when the field is left: XX.XXX,XX with exactly two decimals ("" stays ""). */
+export function formatAmountDone(text: string): string {
+  const value = parseNumberInput(text);
+  if (value === null || value === undefined) return text.trim() === "-" ? "" : text;
+  const fixed = Math.abs(value).toFixed(2);
+  const [integer, decimals] = fixed.split(".");
+  return (value < 0 ? "-" : "") + integer.replace(/\B(?=(\d{3})+(?!\d))/g, THOUSANDS_SEPARATOR) + DECIMAL_SEPARATOR + decimals;
+}

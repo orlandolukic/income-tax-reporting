@@ -66,12 +66,17 @@ BASE = f"C{SUMMARY_SHIFT + 86}"  # Poreska osnovica
 TAX = f"C{SUMMARY_SHIFT + 87}"  # Porez (10%)
 ADVANCE = f"C{SUMMARY_SHIFT + 88}"  # Mesecna akontacija
 CLOSING_TEXTS = {
-    SUMMARY_SHIFT + 86: "Poreska osnovica (54+60) ≥ 0",
+    SUMMARY_SHIFT + 85: "V. Poreska osnovica",
+    SUMMARY_SHIFT + 86: "Poreska osnovica – oporeziva dobit (54+60) > 0",
     SUMMARY_SHIFT + 87: f"Porez ({TAX_RATE:.0%})",
 }
 
 # Green overruns: the "-" lines of line 51, and line 2.
 GREEN_ROWS = frozenset({LINE_ROWS[n] for n, s in BASE_SIGNS.items() if s < 0} | {LINE_ROWS[2]})
+# Lines that show only Ostvareni iznosi (D), as PDP lines 1, 3, 59-68 (user, 2026-12-13).
+ONLY_ACTUAL_LINES = frozenset({1, 2, *range(51, 61)})
+# The closing rows shown as the form's last section: V. Poreska osnovica, line 61 (the tax base).
+CLOSING_LINES = ((SUMMARY_SHIFT + 85, None), (SUMMARY_SHIFT + 86, 61))
 OVERRUN_ROWS = tuple(LINE_ROWS[n] for n in sorted(LINE_ROWS) if n not in (SUM_LINE, LOSS_LINE, ZERO_LINE))
 
 
@@ -116,14 +121,32 @@ def _formulas() -> dict[str, dict[str, str]]:
     balance: dict[str, str] = {}
     for row in OVERRUN_ROWS:
         balance[f"E{row}"] = f"=IF(D{row}-C{row}>0,D{row}-C{row},0)"
-    balance[BASE] = _signed(BASE_SIGNS)
-    balance[f"E{LINE_ROWS[SUM_LINE]}"] = balance[BASE]
-    balance[f"E{LINE_ROWS[LOSS_LINE]}"] = _signed(LOSS_SIGNS)
+    # Line 51 = the signed sum of the overruns, line 52 the loss sum, in Ostvareni iznosi; line 54 =
+    # 51 - 53, 57 = 55 - 56, 58 = 56 - 55, 60 = 57 - 59 (each when positive); the tax base is line
+    # 61 = 54 + 60 when positive (user, 2026-12-13, as PDP lines 59-69).
+    line = LINE_ROWS
+    # Line 1 (in 51) and line 2 (in 52) count with their amounts (Klasa 6 - 5 / Klasa 5 - 6), the
+    # other lines by their overruns (user, 2026-12-13).
+    # Line 51 = 1 - 2 + the overruns; line 52 = its negative result without the sign, else not shown
+    # (user, 2026-12-13, as PDP lines 59 / 60).
+    balance[f"D{line[SUM_LINE]}"] = _signed(BASE_SIGNS).replace(f"+E{line[1]}", f"+D{line[1]}-D{line[2]}", 1)
+    balance[f"D{line[LOSS_LINE]}"] = f"=IF(D{line[SUM_LINE]}<0,-D{line[SUM_LINE]},0)"
+    balance[f"D{line[54]}"] = f"=IF(D{line[51]}-D{line[53]}>0,D{line[51]}-D{line[53]},0)"
+    balance[f"D{line[57]}"] = f"=IF(D{line[55]}-D{line[56]}>0,D{line[55]}-D{line[56]},0)"
+    balance[f"D{line[58]}"] = f"=IF(D{line[56]}-D{line[55]}>0,D{line[56]}-D{line[55]},0)"
+    balance[f"D{line[60]}"] = f"=IF(D{line[57]}-D{line[59]}>0,D{line[57]}-D{line[59]},0)"
+    balance[BASE] = f"=IF(D{line[54]}+D{line[60]}>0,D{line[54]}+D{line[60]},0)"
     balance[f"E{LINE_ROWS[ZERO_LINE]}"] = "=0"
     for heading, signs in SUBTOTALS.items():
         balance[f"E{heading}"] = _signed(signs)
     for number, rate in LIMITS.items():
         balance[f"C{LINE_ROWS[number]}"] = f"=D3*{rate}"
+    # Line 1 Dobitak / line 2 Gubitak poslovne godine from Klasa 5 (C3) and Klasa 6 (D3), in
+    # Priznati and Ostvareni iznosi alike, computed (user, 2026-12-13; as PDP lines 1 and 3).
+    profit, loss = LINE_ROWS[1], LINE_ROWS[2]
+    for column in ("C", "D"):
+        balance[f"{column}{profit}"] = "=IF(D3>C3,D3-C3,0)"
+        balance[f"{column}{loss}"] = "=IF(C3>D3,C3-D3,0)"
     balance[TAX] = f"=IF({BASE}>0,{BASE}*{TAX_RATE},0)"
     balance[ADVANCE] = f"={TAX}/D1"
     out = {DEFAULT_TAB: balance}
@@ -160,7 +183,10 @@ def _sheet(pdp: Pb1Sheet) -> Pb1Sheet:
                 cells[key] = empty
             elif kind == "line":
                 amount = key in value_columns
-                cells[key] = Pb1Cell(value=None, number_format=amount_format if amount else "General", bold=False, amount=amount)
+                cells[key] = Pb1Cell(
+                    value=None, number_format=amount_format if amount else "General", bold=False, amount=amount,
+                    hidden=(key in "CE" and number in ONLY_ACTUAL_LINES) or (key == "G" and number == 54),
+                )
             elif key == "E" and row in SUBTOTALS:
                 cells[key] = Pb1Cell(value=None, number_format=amount_format, bold=False, amount=True)
             else:
@@ -180,6 +206,10 @@ def _sheet(pdp: Pb1Sheet) -> Pb1Sheet:
         pdp.spec,
         section_shown=frozenset((r, "E") for r in SUBTOTALS),
         section_hidden=frozenset(), dropped_cells=frozenset(), dropped_rows=(), amount_fixes=(), head_result=None,
+        hidden_cells=frozenset(), closing_lines=CLOSING_LINES,
+        blank_zero_cells=frozenset({(LINE_ROWS[LOSS_LINE], "D")}),
+        # The lines matching PDP 59-62 (PB2 51-54) as "XX.XXX,XX RSD" (user, 2026-12-13).
+        unit_cells=frozenset((LINE_ROWS[n], "D") for n in (51, 52, 53, 54)),
     )
     return Pb1Sheet(
         spec=spec, name=pdp.name, headers=pdp.headers, column_widths=pdp.column_widths, rows=rows,

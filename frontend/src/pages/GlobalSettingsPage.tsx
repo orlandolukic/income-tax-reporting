@@ -3,6 +3,7 @@ import { Loader2, Save } from "lucide-react";
 import { useAuth } from "@/auth/AuthContext";
 import { Main } from "@/components/layout/Main";
 import { Pb1Comments } from "@/components/Pb1Table";
+import { TimSettingsCard } from "@/components/TimSettingsCard";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,9 +32,9 @@ function withValue(data: CommentsData, row: number, value: Value): CommentsData 
 }
 
 /**
- * Global Settings: settings for the whole system, the same for every year and company. For now
- * the PB-1 comments (Poreski bilans): edited here only, shown read-only on every company's PB-1
- * page. Each change is saved at once; one that could not be saved (no connection, server error)
+ * Global Settings: settings for the whole system, the same for every year and company: the PB-1
+ * comments (Poreski bilans) and the TIM automatizacija server (TimSettingsCard). The comments are
+ * edited here only, shown read-only on every company's PB-1 page. Each change is saved at once; one that could not be saved (no connection, server error)
  * stays shown and is sent again by "Save changes", which also waits for the saves under way.
  * A value the server refuses (e.g. text for a rate) goes back to the saved one.
  */
@@ -210,6 +211,10 @@ export default function GlobalSettingsPage() {
           )}
         </CardContent>
       </Card>
+      {/* The TIM automatizacija server (user, 2026-12-13): address and API key. */}
+      <div className="mt-4">
+        <TimSettingsCard />
+      </div>
     </Main>
   );
 }

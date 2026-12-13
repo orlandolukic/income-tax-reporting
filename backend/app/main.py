@@ -17,6 +17,8 @@ from app.logging_config import get_logger, setup_logging  # noqa: E402
 from app.pb1 import router as pb1_router  # noqa: E402
 from app.migration import check_table_policies, router as migration_router  # noqa: E402
 from app.reporting_years import router as reporting_years_router  # noqa: E402
+from app.company_info import router as company_info_router
+from app.tim import router as tim_router, settings_router as tim_settings_router  # noqa: E402
 
 setup_logging()
 logger = get_logger(__name__)
@@ -57,6 +59,9 @@ app.include_router(companies_router)
 app.include_router(pb1_router)
 app.include_router(migration_router)
 app.include_router(global_settings_router)
+app.include_router(tim_settings_router)
+app.include_router(tim_router)
+app.include_router(company_info_router)
 
 
 @app.get("/api/health")

@@ -1,3 +1,4 @@
+import { CompanyTypeButton } from "@/components/CompanyTypeDialog";
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -83,7 +84,28 @@ const PB1_ACTIONS = [
   },
 ] as const;
 
-function Pb1Actions({ year, row }: { year: number; row: number }) {
+const REPORT_LABELS: Record<string, string> = { preliminary: "preliminarnom", final: "konačnom" };
+
+/** A simulation under way in the company's PB-1 (user, 2026-12-13): a golden mark that opens the
+ * report with it (the first of its reports). */
+function SimulationMark({ year, row, reports }: { year: number; row: number; reports: string[] }) {
+  const title = `Simulacija u toku u ${reports.map((r) => REPORT_LABELS[r] ?? r).join(" i ")} izveštaju`;
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      asChild
+      className="border-brand-accent bg-brand-accent/25 hover:bg-brand-accent/40 h-6 gap-1 rounded-md px-2 text-xs font-semibold shadow-none"
+    >
+      <Link to={`/companies/${year}/${row}/pb1?report=${reports[0]}`} title={title} aria-label={title}>
+        <span className="bg-brand-accent size-1.5 animate-pulse rounded-full" />
+        Sim.
+      </Link>
+    </Button>
+  );
+}
+
+function Pb1Actions({ year, row, simulation }: { year: number; row: number; simulation?: string[] }) {
   return (
     <TableCell className="px-1.5 py-1 whitespace-nowrap">
       <div className="flex gap-1">
@@ -100,6 +122,7 @@ function Pb1Actions({ year, row }: { year: number; row: number }) {
             </Link>
           </Button>
         ))}
+        {simulation?.length ? <SimulationMark year={year} row={row} reports={simulation} /> : null}
       </div>
     </TableCell>
   );
@@ -526,12 +549,16 @@ const DataRow = memo(function DataRow({
   plan,
   onCommit,
   year,
+  simulation,
+  onTypeChanged,
 }: {
   row: CompanyRow;
   number: number;
   plan: ColumnPlan;
   onCommit: CommitCell;
   year: number;
+  simulation?: string[];
+  onTypeChanged?: () => void;
 }) {
   const { variant, visibleColumns: columns, nameColumn, pibColumn } = plan;
   const home = variant === "home";
@@ -546,6 +573,21 @@ const DataRow = memo(function DataRow({
       {columns.map((column, index) => {
         const cell = row.cells[column.key] ?? {};
         const isNameColumn = column.key === nameColumn;
+        // Edit Company Data (user, 2026-12-13): the company type is changed here, in a dialog.
+        if (!home && onTypeChanged && column.key === TYPE_COLUMN && isCompany(row, nameColumn))
+          return (
+            <TableCell
+              key={column.key}
+              className={cn("bg-muted/60 px-1 py-0.5 text-end text-xs", COLUMN_BORDER)}
+            >
+              <CompanyTypeButton
+                year={year}
+                row={row.row}
+                label={String(cell.value ?? "PDP")}
+                onChanged={onTypeChanged}
+              />
+            </TableCell>
+          );
         return (
           <DataCell
             key={column.key}
@@ -569,7 +611,7 @@ const DataRow = memo(function DataRow({
           />
         );
       })}
-      {home && isCompany(row, nameColumn) && <Pb1Actions year={year} row={row.row} />}
+      {home && isCompany(row, nameColumn) && <Pb1Actions year={year} row={row.row} simulation={simulation} />}
       {home && !isCompany(row, nameColumn) && <TableCell />}
     </TableRow>
   );
@@ -588,6 +630,7 @@ export function CompanyTable({
   query = "",
   typeFilter = null,
   onShown,
+  onTypeChanged,
 }: {
   data: CompanyTableData;
   onCommit: CommitCell;
@@ -598,6 +641,7 @@ export function CompanyTable({
   // Home (user, 2026-11-25): only the companies of this type ("PDP" / "PPDG-1S"); null: all.
   typeFilter?: string | null;
   onShown?: (count: number) => void; // how many companies the search shows
+  onTypeChanged?: () => void; // Edit Company Data: a company type was changed (reload)
 }) {
   // The API returns only the company list (165 rows for 2025), in order.
   const { columns, rows } = data;
@@ -672,7 +716,16 @@ export function CompanyTable({
         </TableHeader>
         <TableBody>
           {listed.map(({ row, number }) => (
-            <DataRow key={row.row} row={row} number={number} plan={plan} onCommit={onCommit} year={year} />
+            <DataRow
+              key={row.row}
+              row={row}
+              number={number}
+              plan={plan}
+              onCommit={onCommit}
+              year={year}
+              simulation={data.simulations?.[String(row.row)]}
+              onTypeChanged={onTypeChanged}
+            />
           ))}
           {(wanted || typeFilter) && listed.length === 0 && (
             <TableRow className="hover:bg-transparent">

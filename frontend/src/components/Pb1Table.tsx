@@ -7,7 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { CalendarClock, Landmark, Percent, Scale } from "lucide-react";
+import { Calculator, CalendarClock, Landmark, ListPlus, Percent, Scale } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Pb1Cell, Pb1Column, Pb1Commit, Pb1Data, Pb1HeadFigure, Pb1Result, Pb1Row } from "@/hooks/use-pb1";
 import { formatNumber, parseNumberInput, toEditText, withDecimals } from "@/lib/excel-format";
@@ -40,6 +40,12 @@ function shownNumber(value: number, format: string | null | undefined): Display 
 }
 
 export function display(cell: Pb1Cell): Display {
+  const shown = displayValue(cell);
+  // A unit after the value (user, 2026-12-13: lines 59-62 as "XX.XXX,XX RSD").
+  return cell.unit && shown.text.trim() ? { ...shown, text: `${shown.text} ${cell.unit}` } : shown;
+}
+
+function displayValue(cell: Pb1Cell): Display {
   const value = cell.value ?? null;
   if (cell.amount) {
     // Amount field: its number with two decimals; 0 when it has none (empty, " ", #DIV/0!,
@@ -304,11 +310,15 @@ export function FieldCell({
         numericText && "tabular-nums",
         column.narrow && "px-1.5",
         column.narrow && span === 1 && "text-muted-foreground text-xs",
-        alignEnd && "text-end",
+        // Line numbers centred, horizontally and vertically (user, 2026-12-13).
+        alignEnd && !(column.narrow && span === 1) && "text-end",
+        column.narrow && span === 1 && "text-center align-middle",
         cell.bold && "font-semibold",
         red && "text-destructive",
         green && "text-success",
         subtotal && "bg-brand/15",
+        // Klasa 5 / 6 with a simulation's additions (user, 2026-12-13): golden, like its banner.
+        cell.simulated && "bg-brand-accent/25 ring-brand-accent font-semibold ring-2 ring-inset",
         // A fixed, computed value (formula; not editable) on all three tabs: hatched grey (user,
         // 2026-11-25). Not the subtotals (own background) nor the head cells with a sheet fill.
         cell.formula && !subtotal && !cell.fill && "bg-locked",
@@ -353,6 +363,49 @@ export function FieldCell({
   );
 }
 
+/** A column whose amount fields get a button that opens the konto picker (user, 2026-12-13:
+ * Ostvareni iznosi, from the synthetic report fetched from TIM automatizacija). */
+export type Pb1Pick = { column: string; onPick: (row: Pb1Row, column: string) => void };
+
+/** The small button at a field's left edge; it opens the picker, not the field's editor. */
+function PickButton({ onPick }: { onPick: () => void }) {
+  return (
+    <button
+      type="button"
+      title="Izaberi iznos iz konta (sintetika)"
+      aria-label="Izaberi iznos iz konta"
+      className="text-muted-foreground hover:bg-brand/15 hover:text-brand focus-visible:ring-ring/50 -my-1 -ms-1 shrink-0 cursor-pointer rounded p-1 outline-none focus-visible:ring-[3px]"
+      onClick={(e) => {
+        e.stopPropagation();
+        onPick();
+      }}
+      onKeyDown={(e) => e.stopPropagation()}
+    >
+      <ListPlus className="size-3.5" />
+    </button>
+  );
+}
+
+/** The simulation icon in Klasa 5 / Klasa 6: opens the simulation, not the field's editor. */
+function SimulateButton({ side, onSimulate }: { side: "expense" | "income"; onSimulate: () => void }) {
+  const what = side === "expense" ? "rashode (Klasa 5)" : "prihode (Klasa 6)";
+  return (
+    <button
+      type="button"
+      title={`Simuliraj dodatne ${what}`}
+      aria-label={`Simuliraj dodatne ${what}`}
+      className="text-muted-foreground hover:bg-brand/15 hover:text-brand focus-visible:ring-ring/50 shrink-0 cursor-pointer rounded p-1 outline-none focus-visible:ring-[3px]"
+      onClick={(e) => {
+        e.stopPropagation();
+        onSimulate();
+      }}
+      onKeyDown={(e) => e.stopPropagation()}
+    >
+      <Calculator className="size-4" />
+    </button>
+  );
+}
+
 /** A row's global comment as shown (rates formatted), or "" when it has none ("-" counts as none). */
 export function commentText(row: Pb1Row, commentColumn: string | undefined): string {
   const cell = commentColumn ? row.cells[commentColumn] : undefined;
@@ -377,10 +430,13 @@ function Pb1RowView({
   tips,
   rowSpans,
   marks,
+  pick,
 }: {
   row: Pb1Row;
   columns: Pb1Column[];
   onCommit: Pb1Commit;
+  // The konto picker of a column (Ostvareni iznosi, user 2026-12-13): a button in its fields.
+  pick?: Pb1Pick;
   // The global comments: a row that has one shows it at the mouse pointer.
   tips?: CommentTips;
   // Column -> rows its cell covers downwards; 0: covered by a cell above (not drawn).
@@ -393,6 +449,7 @@ function Pb1RowView({
     if (rowSpans?.[column.key] === 0) continue;
     const cell = row.cells[column.key] ?? {};
     const span = spanOf(row.cells, columns, index, display(cell).text);
+    const pickable = pick && pick.column === column.key && cell.editable && cell.amount && span === 1;
     cells.push(
       <FieldCell
         key={column.key}
@@ -401,6 +458,7 @@ function Pb1RowView({
         span={span}
         rowSpan={rowSpans?.[column.key]}
         onCommit={(value) => onCommit(row.row, column.key, value)}
+        adornment={pickable ? <PickButton onPick={() => pick.onPick(row, column.key)} /> : undefined}
       />,
     );
     index += span - 1;
@@ -499,10 +557,12 @@ export function Pb1Table({
   data,
   onCommit,
   marks,
+  pick,
 }: {
   data: Pb1Data;
   onCommit: Pb1Commit;
   marks?: Pb1SearchMarks; // rows found by the header search
+  pick?: Pb1Pick; // the konto picker in a column's fields (Ostvareni iznosi)
 }) {
   const { columns, rows } = data;
   const head = data.head ?? [];
@@ -526,8 +586,10 @@ export function Pb1Table({
           page is scrolled only the strip stays in sight (stuck) and the table grows by the
           height of the rows above it (user, 2026-11-25). If the strip's height changes, change
           10rem here (see Pb1Strip, layout rule 4). */}
-      <div className="max-h-[calc(100svh-10rem)] overflow-auto rounded-md border">
-        <table className="w-full caption-bottom text-sm">
+      {/* --sim-reserve: the simulation banner's room at the bottom (Pb1Page), 0 otherwise. The
+          form's font 3 px larger than text-sm (user, 2026-12-13: 17 px). */}
+      <div className="max-h-[calc(100svh-10rem-var(--sim-reserve,0rem))] overflow-auto rounded-md border">
+        <table className="w-full caption-bottom text-[17px]">
           <colgroup>
             {columns.map((column) => (
               <col key={column.key} style={{ width: columnWidth(column) }} />
@@ -550,7 +612,15 @@ export function Pb1Table({
           )}
           <TableBody>
             {rows.map((row) => (
-              <Pb1RowView key={row.row} row={row} columns={columns} onCommit={onCommit} tips={tips} marks={marks} />
+              <Pb1RowView
+                key={row.row}
+                row={row}
+                columns={columns}
+                onCommit={onCommit}
+                tips={tips}
+                marks={marks}
+                pick={pick}
+              />
             ))}
           </TableBody>
         </table>
@@ -623,8 +693,11 @@ function ResultTile({
  *    and row is at least as wide as its content (`min-w-max` on the result rows, `shrink-0` on
  *    the tabs / head table / closing column). Never use fixed widths for amounts: a longer
  *    amount (e.g. -123.456.789,00) makes its tile wider, it never overlaps a neighbour.
- * 2. Only the results column grows (`flex-1`): it takes the free width; the other parts keep
- *    their content width. No sideways scrolling (user, 2026-11-25: arrange it, there is room):
+ * 2. Every part keeps its content width; the results column is pushed right (`ms-auto`), so the
+ *    free width is a gap between the head table and the results (user, 2026-12-12: the results
+ *    narrower, the Klasa 5 / 6 table larger, not stuck together). The Klasa 5 / 6 / Meseci cells
+ *    and the Porez / Mesecna akontacija amounts reserve room for X.XXX.XXX,XX (min-w 12ch, a
+ *    minimum, not a fixed width). No sideways scrolling (user, 2026-11-25: arrange it, there is room):
  *    the line must fit; keep the spare width (about 280 px at 1536 px with 1. OKTOBAR 2026)
  *    by keeping gaps and paddings small (gap-2, px-2.5, tabs w-22). No overflow clipping
  *    anywhere in the strip either: the Klasa 5 / 6 editor floats over its cell
@@ -642,18 +715,21 @@ export function Pb1Strip({
   onCommit,
   tabs,
   marks,
+  onSimulate,
 }: {
   data: Pb1Data | null;
   onCommit: Pb1Commit;
   tabs: ReactNode;
   marks?: Pb1SearchMarks;
+  onSimulate?: (side: "expense" | "income") => void; // the icons in Klasa 5 / Klasa 6
 }) {
   const head = data?.head ?? [];
   const summary = data?.summary ?? [];
   const columns = data?.columns ?? [];
   const headColumns = data?.head_columns?.length === columns.length ? data.head_columns : columns;
-  // The closing rows after the tax base (Porez (15%), Mesecna akontacija): label and value.
-  const closing = closingFigures(summary, columns).slice(1);
+  // The closing rows (Porez (15%), Mesecna akontacija): label and value. The tax base (line 69)
+  // is the form's last section since 2026-12-13, not a closing row.
+  const closing = closingFigures(summary, columns);
   const accounting = data?.results?.accounting;
   const tax = data?.results?.tax;
   const closingIcons = [Percent, CalendarClock];
@@ -668,7 +744,7 @@ export function Pb1Strip({
         <div className="flex shrink-0 items-center gap-2">
           {tabs}
           {data && head.length > 0 && data.head_figures && data.head_figures.length > 0 ? (
-            <HeadFigures head={head} figures={data.head_figures} onCommit={onCommit} />
+            <HeadFigures head={head} figures={data.head_figures} onCommit={onCommit} onSimulate={onSimulate} />
           ) : head.length > 0 ? (
             <AlignedTable
               rows={head}
@@ -680,7 +756,10 @@ export function Pb1Strip({
           ) : null}
         </div>
         {accounting && tax && (
-          <div className="grid min-w-max flex-1 gap-1">
+          // Content width (user, 2026-12-12: narrower, the room goes to the Klasa 5 / 6 table),
+          // pushed right (ms-auto): the free width is a gap between the head table and the
+          // results, so they don't stick to it.
+          <div className="ms-auto grid min-w-max shrink-0 gap-1">
             <ResultRow
               icon={Scale}
               label="Knjigovodstveni rezultat (6 - 5)"
@@ -706,13 +785,19 @@ export function Pb1Strip({
                   key={figure.row}
                   data-pb1-row={figure.row}
                   className={cn(
-                    "bg-card flex items-center gap-2 rounded-md border px-2.5 whitespace-nowrap",
+                    "bg-card flex items-center gap-3 rounded-md border px-3 whitespace-nowrap",
                     markClass({ row: figure.row, cells: {} }, marks),
                   )}
                 >
                   <Icon className="text-muted-foreground size-3.5 shrink-0" />
                   <span className="text-muted-foreground text-xs font-medium">{figure.label}</span>
-                  <span className={cn("ms-auto text-sm font-semibold tabular-nums", figure.red && "text-destructive")}>
+                  {/* Room for X.XXX.XXX,XX (min-w-[12ch], user 2026-12-12); a longer amount still widens it. */}
+                  <span
+                    className={cn(
+                      "ms-auto min-w-[12ch] text-end text-sm font-semibold tabular-nums",
+                      figure.red && "text-destructive",
+                    )}
+                  >
                     {figure.text}
                   </span>
                 </div>
@@ -863,14 +948,19 @@ function usedColumns(rows: Pb1Row[], columns: Pb1Column[]): ColumnRange {
 }
 
 /** The head of Poreski bilans as labelled values: one row of labels, one row of values (fields). */
+// The simulation icon of Klasa 5 (C3, expenses) and Klasa 6 (D3, income) (user, 2026-12-13).
+const SIMULATION_SIDES: Record<string, "expense" | "income"> = { C3: "expense", D3: "income" };
+
 function HeadFigures({
   head,
   figures,
   onCommit,
+  onSimulate,
 }: {
   head: Pb1Row[];
   figures: Pb1HeadFigure[];
   onCommit: Pb1Commit;
+  onSimulate?: (side: "expense" | "income") => void;
 }) {
   const cellOf = (figure: Pb1HeadFigure): Pb1Cell => {
     const cell = head.find((r) => r.row === figure.row)?.cells[figure.column] ?? {};
@@ -878,30 +968,44 @@ function HeadFigures({
   };
   return (
     // No overflow clipping: the Klasa 5 / 6 editor floats over the cell, wider than it.
-    <div className="bg-card w-fit rounded-md border">
-      <table className="caption-bottom text-sm">
+    // Emphasized (user, 2026-12-12): brand-blue frame and ring, a brand-tinted label row (values
+    // stay plain: numbers on this tab are never bold); same height as before (ring and shadow
+    // take no room), so the strip keeps its layout.
+    <div className="bg-card border-brand/60 ring-brand/20 flex w-fit self-stretch rounded-md border shadow-sm ring-2">
+      {/* Enlarged (user, 2026-12-12, twice): as tall as the strip (self-stretch, h-full: the height
+          of the two result rows, so the strip does not grow), values text-lg, each cell with room
+          for X.XXX.XXX,XX and more. */}
+      <table className="h-full caption-bottom text-lg">
         <TableBody>
-          <TableRow className="bg-muted/60 hover:bg-muted/60">
+          <TableRow className="bg-brand/10 hover:bg-brand/10 border-brand/30">
             {figures.map((figure) => (
               <TableHead
                 key={`${figure.row}${figure.column}`}
-                className={cn("text-muted-foreground h-6 px-2 text-end text-xs font-medium", COLUMN_BORDER)}
+                className={cn("text-brand h-6 px-4 text-end text-xs font-semibold", COLUMN_BORDER)}
               >
                 {figure.label}
               </TableHead>
             ))}
           </TableRow>
           <TableRow className="hover:bg-transparent">
-            {figures.map((figure) => (
-              <FieldCell
-                key={`${figure.row}${figure.column}`}
-                cell={cellOf(figure)}
-                column={{ key: figure.column, width: 14, amount: true }}
-                onCommit={(value) => onCommit(figure.row, figure.column, value)}
-                className="min-w-24 px-2 py-0.5"
-                wideEditor
-              />
-            ))}
+            {figures.map((figure) => {
+              const side = SIMULATION_SIDES[`${figure.column}${figure.row}`];
+              return (
+                <FieldCell
+                  key={`${figure.row}${figure.column}`}
+                  cell={cellOf(figure)}
+                  column={{ key: figure.column, width: 14, amount: true }}
+                  onCommit={(value) => onCommit(figure.row, figure.column, value)}
+                  className="min-w-[calc(14ch+2rem)] px-4 py-0.5 align-middle"
+                  wideEditor
+                  adornment={
+                    side && onSimulate ? (
+                      <SimulateButton side={side} onSimulate={() => onSimulate(side)} />
+                    ) : undefined
+                  }
+                />
+              );
+            })}
           </TableRow>
         </TableBody>
       </table>

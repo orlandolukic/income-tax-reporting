@@ -142,9 +142,10 @@ _LINES: tuple[tuple[int, int | None, int | None, str], ...] = (
     (82, 66, 66, "Kapitalni gubici (64-63) > 0"),
     (83, 67, 67, "Preneti kapitalni gubici iz ranijih godina do visine iznosa pod red. br. 65"),
     (84, 68, 68, "Ostatak kapitalnog dobitka (65-67) > 0"),
-    # Closing rows: the heading stays "Poreska osnovica" (user, 2026-11-17: no "V."); line 69
-    # has no "#" there (its column A is not part of the form).
-    (86, None, None, "Poreska osnovica (62+68) > 0"),
+    # Closing rows 85, 86: section "V. Poreska osnovica" with line 69, shown as the form's last
+    # section (user, 2026-12-13; its "#" comes from the tab's closing_lines).
+    (85, None, None, "V. Poreska osnovica"),
+    (86, None, None, "Poreska osnovica – oporeziva dobit (62+68) > 0"),
 )
 
 OFFICIAL_LINES: dict[str, tuple[OfficialLine, ...]] = {

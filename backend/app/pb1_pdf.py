@@ -64,6 +64,7 @@ RED_SOFT = colors.HexColor("#fef2f2")
 RED_BORDER = colors.HexColor("#fecaca")
 GREEN = colors.HexColor("#16a34a")
 SUBTOTAL_BG = colors.HexColor("#dfe8fb")  # soft blue of the app mark: a section subtotal
+BRAND = colors.HexColor("#2563eb")  # blue of the app mark: the emphasized head tiles
 LOCKED_BG = colors.HexColor("#e6e6e9")  # a fixed, computed value: darker than the section rows' TINT
 
 
@@ -189,6 +190,8 @@ def _cell_para(cell, column, size: float, *, span: int = 1, bold: bool | None = 
             color = GREEN  # an overrun of a line with "-" in the line 59 formula
         else:
             color = RED if red or negative or getattr(cell, "red", False) else (MUTED if column.narrow and span == 1 else TEXT)
+    if getattr(cell, "unit", None) and text.strip():
+        text = f"{text} {cell.unit}"  # e.g. lines 59-62: "XX.XXX,XX RSD" (user, 2026-12-13)
     return Paragraph(escape(text), _style(size, cell.bold if bold is None else bold, align, color))
 
 
@@ -385,8 +388,9 @@ def _summary_figures(table) -> list[tuple[str, str, bool]]:
     return figures
 
 
-def _figure_strip(figures: list[tuple], width: float) -> Table:
-    """Small labelled value tiles in a row."""
+def _figure_strip(figures: list[tuple], width: float, emphasized: bool = False) -> Table:
+    """Small labelled value tiles in a row. `emphasized`: Klasa 5 / 6 and Meseci poslovanja, as
+    on the page (user, 2026-12-12): a brand-blue frame, the label in brand blue on a soft blue."""
     gap = 3 * mm if len(figures) > 6 else 4 * mm
     tile_w = min(58 * mm, (width - gap * (len(figures) - 1)) / max(1, len(figures)))
     # One size for every value, the largest (up to 12 pt) at which the longest fits on one line.
@@ -397,7 +401,8 @@ def _figure_strip(figures: list[tuple], width: float) -> Table:
         label, value, negative = figure[:3]
         # The third item: True (negative: red), False, or a colour of its own.
         color = negative if isinstance(negative, colors.Color) else RED if negative else INK
-        content = [[_para(label, 7.2, color=MUTED)], [_para(value, value_size, True, color=color)]]
+        content = [[_para(label, 7.2, emphasized, color=BRAND if emphasized else MUTED)],
+                   [_para(value, value_size, True, color=color)]]
         if len(figure) > 3 and figure[3]:
             # A result's status (Dobitak / Gubitak / Nula) and its note, under the value.
             content.append([_para(figure[3], 7.2, True, color=figure[4])])
@@ -408,6 +413,11 @@ def _figure_strip(figures: list[tuple], width: float) -> Table:
             ("TOPPADDING", (0, 0), (-1, 0), 5), ("BOTTOMPADDING", (0, -1), (-1, -1), 6),
             ("TOPPADDING", (0, 1), (-1, 1), 0), ("BOTTOMPADDING", (0, 0), (-1, 0), 1),
         ]))
+        if emphasized:
+            tile.setStyle(TableStyle([
+                ("BOX", (0, 0), (-1, -1), 1.4, BRAND), ("BACKGROUND", (0, 0), (-1, 0), SUBTOTAL_BG),
+                ("BOTTOMPADDING", (0, 0), (-1, 0), 3), ("TOPPADDING", (0, 1), (-1, 1), 3),
+            ]))
         tiles.append(tile)
     cells, widths = [], []
     for n, tile in enumerate(tiles):
@@ -690,13 +700,14 @@ def build_pb1_pdf(tables: list, company: str, pib: str | None, year: int, report
             story += _preliminary(table, width, frame_height - used)
             continue
         if table.head:
-            story += [_figure_strip(_head_figures(table), width), Spacer(1, 3 * mm)]
+            story += [_figure_strip(_head_figures(table), width, emphasized=True), Spacer(1, 3 * mm)]
         section = _summary_figures(table)
         if section and table.results is not None:
             # The closing rows with the accounting and tax result: one section, as on the page.
             # As on the page (user, 2026-11-25): the accounting result, the tax result (= the tax
             # base, not written a second time), then Porez 15% and Mesecna akontacija.
-            story += [_result_section(_result_figures(table.results) + section[1:], width), Spacer(1, 4 * mm)]
+            # The tax base is the form's last section (line 69) since 2026-12-13, not a closing row.
+            story += [_result_section(_result_figures(table.results) + section, width), Spacer(1, 4 * mm)]
         elif section:
             story += [_figure_strip(section, width), Spacer(1, 4 * mm)]
         columns = table.columns  # the comment column is not one of them: comments are left out

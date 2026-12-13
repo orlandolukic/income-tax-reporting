@@ -125,6 +125,7 @@ export function GfiTableView({
               query={query}
               typeFilter={variant === "home" ? typeFilter : null}
               onShown={setShown}
+              onTypeChanged={variant === "registry" ? table.reload : undefined}
             />
           </div>
         )}

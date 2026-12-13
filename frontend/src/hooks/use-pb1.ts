@@ -21,6 +21,8 @@ export type Pb1Cell = {
   formula?: boolean; // computed with the workbook's formula from the current values (read-only)
   minus?: boolean; // Prekoracenje of a line with "-" in the line 59 formula: an overrun is green
   subtotal?: boolean; // signed subtotal of a section's overruns: > 0 red, < 0 green; soft brand background
+  simulated?: boolean; // Klasa 5 / 6 including a simulation's additions (not stored)
+  unit?: string; // written after the value (lines 59-62: "XX.XXX,XX RSD", user 2026-12-13)
 };
 export type Pb1Column = {
   key: string;
@@ -67,6 +69,7 @@ export type Pb1Data = {
   final_done?: boolean; // the final report is done: locked until unlocked
   submitted_at?: string; // the report is submitted (ISO date and time)
   locked?: boolean; // nothing can be changed in this report
+  simulation?: Pb1SimulationSums | null; // the form shows a simulation (nothing editable, nothing stored)
 };
 
 /** A result of the form: its amount and whether it is a profit, a loss or zero. */
@@ -77,6 +80,8 @@ export type Pb1Results = { accounting: Pb1Result; tax: Pb1Result };
 export type Pb1Commit = (row: number, column: string, value: number | string | null) => void;
 
 /** The three tabs of every company's PB-1 form (same as the sheets of the PB-1 workbook). */
+export type Pb1SimulationSums = { expenses: number; income: number };
+
 export const PB1_TABS = ["poreski-bilans", "uporedo", "preliminarni"] as const;
 export const DEFAULT_PB1_TAB = PB1_TABS[0];
 
@@ -117,7 +122,14 @@ export function usePb1(
   onUnauthorized: () => void,
   // false: nothing is loaded (the Poreski bilans strip on that tab itself uses the page's data).
   enabled = true,
+  // A simulation shown on the form (user, 2026-12-13): additional expenses / incomes; the server
+  // returns the form with them, nothing editable, nothing stored. null: the real form.
+  simulation: Pb1SimulationSums | null = null,
 ) {
+  const simExpenses = simulation?.expenses ?? 0;
+  const simIncome = simulation?.income ?? 0;
+  const simRef = useRef(false);
+  simRef.current = simExpenses !== 0 || simIncome !== 0;
   const autosave = useAutosave();
   const [data, setData] = useState<Pb1Data | null>(null);
   const [loading, setLoading] = useState(true);
@@ -131,7 +143,11 @@ export function usePb1(
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    const query = report ? `?report=${report}` : "";
+    const params = new URLSearchParams();
+    if (report) params.set("report", report);
+    if (simExpenses) params.set("sim_expenses", String(simExpenses));
+    if (simIncome) params.set("sim_income", String(simIncome));
+    const query = params.size ? `?${params}` : "";
     fetch(`/api/reporting-years/${year}/companies/${row}/pb1/${tab}${query}`, { signal: controller.signal })
       .then(async (res) => {
         if (res.status === 401) {
@@ -159,7 +175,7 @@ export function usePb1(
       });
     return () => controller.abort();
     // onUnauthorized is intentionally not a dependency: it must not trigger a reload.
-  }, [year, row, tab, report, reloadKey, enabled]);
+  }, [year, row, tab, report, reloadKey, enabled, simExpenses, simIncome]);
 
   // Save results for this form: mark the field as edited or not (the server decides), and show
   // the tab's recomputed formula cells.
@@ -173,6 +189,12 @@ export function usePb1(
     return autosave.subscribe({
       onSaved: (edit, result) => {
         if (!isOurs(edit)) return;
+        // During a simulation the save's recomputed cells are the real ones: load the simulated
+        // form again instead (user, 2026-12-13: fields can be edited while simulating).
+        if (simRef.current) {
+          setReloadKey((k) => k + 1);
+          return;
+        }
         // A tax loss starting or ending changes which cells are 0 and read-only: reload the tab.
         if (Boolean(result.loss) !== Boolean(dataRef.current?.loss)) setReloadKey((k) => k + 1);
         setData((prev) => {

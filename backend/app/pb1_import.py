@@ -27,6 +27,7 @@ saved before PostgreSQL in the old SQLite store, deleted on 2026-11-13.)
 """
 
 import argparse
+import dataclasses
 import getpass
 import hashlib
 import json
@@ -215,8 +216,24 @@ def import_pb1(year: int, replace: bool, dry_run: bool, user: str) -> None:
         _remove_previous(session, year, replace)
         source = _write_snapshot(session, year, path, content, tab_sheets, user, expected)
         loaded = load_form_snapshot(session, source)
-        if repr(loaded) != repr(expected):
+        # The snapshot leaves out the cells that are not part of the form (head columns E / F,
+        # row 41, section and closing-row cells; migrations 0013, 0016, 0022-0024), so the raw
+        # values of the file may have more cells; every stored one must equal the file's.
+        extra = {
+            tab: sorted(set(values) - set(loaded.raw.get(tab, {})))
+            for tab, values in expected.raw.items()
+        }
+        if (
+            repr(loaded.sheets) != repr(expected.sheets)
+            or loaded.raw.keys() != expected.raw.keys()
+            or any(expected.raw[tab].get(key) != value for tab, values in loaded.raw.items() for key, value in values.items())
+            or any(set(values) - set(expected.raw[tab]) for tab, values in loaded.raw.items())
+        ):
             raise ImportStopped("The form built from the database differs from the form built from the file")
+        for tab, keys in extra.items():
+            if keys:
+                logger.info("  %s: %d cell(s) of the file not part of the form, not stored: %s", tab, len(keys), ", ".join(keys))
+        expected = dataclasses.replace(expected, raw=loaded.raw)
         logger.info("Snapshot check: the form from the database equals the form from the file")
 
         years = _years_using(session, year)

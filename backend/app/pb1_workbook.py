@@ -120,6 +120,15 @@ class Pb1TabSpec:
     plain_cells: frozenset[tuple[int, str]] = frozenset()
     # Single cells that are not part of the form (not shown, not stored), as (row, column).
     dropped_cells: frozenset[tuple[int, str]] = frozenset()
+    # Cells not shown and not editable, whose stored value is kept (Pb1Cell.hidden), as (row, column).
+    hidden_cells: frozenset[tuple[int, str]] = frozenset()
+    # Closing rows shown as the form's last section instead of in the closing rows, as (row, line
+    # number; None for the section heading): their value (column C) is shown in the middle column D.
+    closing_lines: tuple[tuple[int, int | None], ...] = ()
+    # Computed cells shown empty (not 0,00) while their value is 0, as (row, column).
+    blank_zero_cells: frozenset[tuple[int, str]] = frozenset()
+    # Cells whose value is written with " RSD" after it, as (row, column).
+    unit_cells: frozenset[tuple[int, str]] = frozenset()
     # Whole rows that are not part of the form (not shown, not stored), as (row, start of the
     # original description); skipped (WARNING) when the description doesn't match.
     dropped_rows: tuple[tuple[int, str], ...] = ()
@@ -159,6 +168,18 @@ PB1_TABS: tuple[Pb1TabSpec, ...] = (
         # (rows 70, 74, 77; dropped 2026-11-17) is back (user, 2026-11-25): 57 computed, part of
         # the tax base; 59 and 62 a fixed 0,00 (ZERO_OVERRUN_ROWS), for a consistent look.
         dropped_cells=frozenset({(85, "C")}),
+        # Lines 1, 3, 59-68 keep only Ostvareni iznosi (D); Priznati (C) and Prekoracenje (E) are
+        # not shown and not editable (user, 2026-12-13). Their stored values stay.
+        # Line 62 also without its Konto (user, 2026-12-13: only its value in Ostvareni iznosi).
+        hidden_cells=frozenset((r, k) for r in (7, 9, 74, 75, 76, 77, 79, 80, 81, 82, 83, 84) for k in "CE")
+        | {(77, "G")},
+        # "V. Poreska osnovica" and line 69 (rows 85, 86) are the form's last section (user,
+        # 2026-12-13); the closing rows keep Porez 15% and Mesecna akontacija.
+        closing_lines=((85, None), (86, 69)),
+        # Line 60 Gubitak only when line 59 is negative (user, 2026-12-13).
+        blank_zero_cells=frozenset({(75, "D")}),
+        # Lines 59-62 as "XX.XXX,XX RSD" (user, 2026-12-13); their Priznati iznosi stay empty.
+        unit_cells=frozenset((r, "D") for r in (74, 75, 76, 77)),
         # The workbook's line 32 "Iskoriscena dugorocna rezervisanja koja nisu bila priznata ..."
         # is not a line of the current official form (user, 2026-11-22: removed; 33 follows 32).
         dropped_rows=((41, "Iskoriscena dugorocna rezervisanja koja nisu bila priznata"),),
@@ -620,6 +641,9 @@ def _drop_cells(spec: Pb1TabSpec, rows: dict[int, dict[str, Pb1Cell]], head_end:
         else:
             gone = []
         gone += [k for k in cells if (r, k) in spec.dropped_cells and k not in gone]
+        for key in cells:
+            if (r, key) in spec.hidden_cells and key not in gone:
+                cells[key] = replace(cells[key], hidden=True)
         for key in gone:
             cells[key] = Pb1Cell(value=None, number_format="General", bold=False, dropped=True)
             dropped.add((r, key))

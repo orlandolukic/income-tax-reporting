@@ -1,7 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
-import { CompanySteps, stepUrl } from "@/components/CompanySteps";
+import { CompanySteps, stepUrl, YearBadge } from "@/components/CompanySteps";
 import { useCompanyInfo } from "@/hooks/use-company-info";
 import { useAuth } from "@/auth/AuthContext";
 import { CompanyTableSkeleton } from "@/components/CompanyTable";
@@ -290,9 +290,12 @@ export default function Pb1Page() {
               Nazad
             </Link>
           </Button>
-          <h1 className="text-xl font-bold tracking-tight">{data?.company.name ?? "PB-1"}</h1>
+          <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight">
+            {data?.company.name ?? "PB-1"}
+            <YearBadge year={year} />
+          </h1>
           <p className="text-muted-foreground text-sm">
-            {formLabel} · {data?.sheet ?? FALLBACK_TITLES[tab] ?? tab} · {year}
+            {formLabel} · {data?.sheet ?? FALLBACK_TITLES[tab] ?? tab}
             {data?.company.pib && ` · PIB ${data.company.pib}`}
           </p>
         </div>
@@ -319,6 +322,7 @@ export default function Pb1Page() {
             report={report}
             preliminaryDone={Boolean(data.preliminary_done)}
             finalCreated={Boolean(data.final_created)}
+            gfiDone={Boolean(data.gfi_done)}
             finalDone={Boolean(data.final_done)}
             submittedAt={data.submitted_at}
             flush={autosave.flush}

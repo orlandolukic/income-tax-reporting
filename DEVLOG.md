@@ -1738,7 +1738,7 @@ User: the first page only downloads the report and is restyled; the company type
 - `CompanyFetchPage` rewritten: one centred panel (status bar: fetched / not, the TIM company; part cards with what is stored per part; the fetch button with a progress bar; "Upisano u obrazac" per report; footer "Dalje: Provera salda"). No specification and no type there.
 - The specification (Klasa tiles, group cards) moved to step 2 `CompanyBalancePage`; a group card selects the group of the konta list there.
 - Type change: `CompanyTypeCard` removed; `CompanyTypeDialog` (`CompanyTypeButton` in the Tip cell of Izmena podataka firmi, `CompanyTable` `onTypeChanged`, `GfiTableView` reloads). shadcn `radio-group` added (its `cn` import fixed, the stray `cn` package uninstalled).
-- tsc OK; Vite serves the modules. Not checked in the browser (extension not connected).
+- tsc OK; Vite serves the modules. Not checked in the browser (extension not connected). Note: the backend's `--reload` hung after a broken intermediate save of `tim.py` ("Reloading..." without a new start), so the old code kept serving and the user still saw the Analitika column; the backend was restarted and serves the new code (checked in /openapi.json).
 
 ## 2026-12-13: Session 73: Empty konto fields filled when the form opens
 User: Ostvareni iznosi fields with konta still empty (e.g. "Kamate zbog neblagovremeno plaćenih poreza …").
@@ -1760,3 +1760,236 @@ User: lines 59-62 formatted as XX.XXX,XX RSD; nothing in their Priznati iznosi.
 ### Completed
 - `Pb1TabSpec.unit_cells` (PDP D74-D77; PPDG-1S D of lines 51-54), `Pb1CellOut.unit`; page `display()` and PDF `_cell_para` append " RSD". Priznati iznosi of lines 59-62 was already sent empty for every company (checked all 330 company years); nothing else changed there.
 - tsc OK. PDF build and browser not checked (usage limit reached).
+
+---
+
+## 2026-12-14: Konto opens its analytic card; minimal footer of "Izbor iz konta"
+
+### Completed
+- Konta tables (Pregled konta, Izbor iz konta, Provera salda): clicking the konto number opens its analytic card (`KontoAnalyticDialog`), as the amounts do; the chevron alone opens the synthetic analytic rows (`AccountsTable`).
+- "Izbor iz konta": the sum box and the dialog footer merged into one clean bar: "Vrati podrazumevana konta" (ghost) left; right "Bez minusa", "<n> konta · sada <current>" over the amount written (large, red if negative), Otkaži, "Upiši u polje". The repeated column name and the separate sum / written lines are gone (`TimKontoPicker`, `kontaCount`).
+- Borders: the konta table (synthetic report, all three popups / pages) and the analytic card table have vertical lines between all cells (header, rows, totals), the last column without one.
+- Analytic card: "Konto <number> · <name>" is the first header row of its table (sticky with the column headers, normal size); title "Analitička kartica", description the fetch info. Duguje, Potražuje and Saldo are styled apart: tinted header (`bg-brand/10 text-brand`), cells `bg-brand/5 font-medium`, totals `bg-brand/10`.
+- Analytic card: the column "Analitika" is not shown any more (`HIDDEN_COLUMNS` in `KontoAnalytic.tsx`; still stored, not searched); "Ukupno" now sits in the Nalog column.
+- Analytic card: the mouse resting on a Nalog (350 ms) opens a larger hover card with the financial order from TiM ERP: number, vrsta · podvrsta, Datum, Dokument, Status, Opis, its stavke (Konto, Analitika, Duguje, Potražuje, the card's konto highlighted) with totals and saldo, linked documents, Kreirao / Izmenio. Backend `GET /api/reporting-years/{year}/companies/{row}/tim-report/nalog/{nalog}` (`fetch_order` in `app/tim.py`) calls TIM `GET /api/v1/firme/{id}/nalozi?nalog=&godina=&maks_starost=3600` (TIM's own cache of an hour); nothing stored in our database, the page keeps the orders read while the card is open. Checked live: ZARO00001 (row 10, 2026) read in 1,3 s with 11 stavke. Added shadcn `hover-card` (fixed its `cn` import; the stray `cn` package uninstalled).
+- Analytic card grouped by analytic (komitent, magacin, tekući račun): backend `_analytic_out` returns `analytics` (key, kind, code, name, count, in TIM's order; empty when the konto has none) and every row's analytic in `_analitika` (replaces the hidden "Analitika" text column; `HIDDEN_COLUMNS` removed). The page shows the analytics as subtables of the one table: no Analitika column and no side list (user's correction, 2026-12-14); a heading row per analytic (code · name (entries) and its Duguje / Potražuje / Saldo; a click picks it), its entries below. The picker is a searchable combobox right beside the konto's name in the table's first header row (`AnalyticPicker`; shadcn `popover` + `command` added, `cmdk` installed, their `cn` imports fixed and the stray `cn` package removed; the CLI's prompt to overwrite `dialog.tsx` was declined): "Komitent" (Magacin, Tekući račun) + the combobox with "Sve (50)" and every analytic (code + name); one picked shows only its subtable and the Ukupno of it. Checked on stored cards: 2040 50 komitenti / 149 entries, 2410 2 tekuća računa, 6142 1 magacin, 5200 none (plain table). Not checked in the browser (extension not connected).
+- `npx tsc -p .` passes.
+
+### Changes
+- Button "Upiši zbir u polje" -> "Upiši u polje", checkbox "Upiši bez minusa" -> "Bez minusa". PDF report: nothing to change (konto popups are not in the report).
+
+### Open / next tasks
+- None new.
+
+---
+
+## 2026-12-14: Picking single analytic entries in "Izbor iz konta"
+
+### Completed
+- The analytic card opened from "Izbor iz konta" (click on a konto) has checkboxes: per entry, per analytic heading (komitent …) and for all shown entries; its first header row shows "Označeno n od N · <column> <sum>". A konto with only some entries picked shows "−" in the picker plus a "n stavki" badge (opens the card); all entries = the whole konto, none = unchecked; clicking a "−" konto checks it whole. The sum of the popup counts the picked entries.
+- Backend: entry ids (`card_entries`, from the entry's values; repeats "#2"), `entry_amount` (PS order -> Duguje PS / Potražuje PS, others Duguje / Potražuje, Saldo = D - P), `konto_sum(..., entries, cards)`, `stored_cards`; the choice keeps `entries` (KontoChoiceIn/Out, `pb1_konto_choice.entries`, migration 0031 applied, `alembic check` clean); the automatic fill (`field_values`) sums the picked entries too.
+- Verified: for all 22 stored cards (company year 504) and all 5 synthetic columns, picking every entry gives exactly the konto's synthetic sum; ids unique. `npx tsc -p .` passes. Not clicked through in the browser (extension not connected); no test write into the user's stored konto choices.
+
+### Changes
+- `KontoAnalyticDialog` gets `selection` / `onLoaded`; `AccountsTable` gets `partial`, `cardSelection`, `onCardLoaded`; `TimKontoPicker` keeps `entries` and the loaded cards' rows. The PDF report: nothing to change.
+- The backend's `--reload` hangs here after a change ("Reloading..." and no new start): restart the backend after backend edits.
+
+- The analytic card opened from the picker offers the same choice of the column summed as the picker ("Sabira se": Duguje, Potražuje, Saldo, Duguje PS, Potražuje PS, Rashodi Duguje / prihodi Potražuje; `ColumnSelect`, one shared value) beside "Označeno n od N · <sum>"; the card column it comes from is highlighted in the header.
+
+### Open / next tasks
+- A partial pick refers to one year's entries; carried to another year (the choice is per company) it adds nothing for that konto.
+
+---
+
+## 2026-12-14: Line 59 Dobit or line 60 Gubitak, never both
+
+### Completed
+- Poreski bilans: line 59 Dobit (D74) is shown empty while it is negative, i.e. while line 60 Gubitak shows the loss; line 60 was already empty without a loss. A result of exactly 0 shows 0,00 in line 59 only. PPDG-1S: lines 51 / 52 the same.
+- New spec field `blank_negative_cells` (`Pb1TabSpec`, app/pb1_workbook.py; PDP (74, D), PPDG-1S (164, D)), applied in `build_pb1_table` (app/pb1.py) next to `blank_zero_cells`. D74 keeps the signed result, so D75 (line 60) and D77 (line 62) compute as before.
+- Checked on every company year with PB-1 values: HARMONIJA 2026 preliminary (loss) 59 empty / 60 648.666,73; 1. OKTOBAR, SPORTSKO UDRUZENJE RACING, FER VREDNOST (profit) 59 value / 60 empty. No PPDG-1S company has values yet (rule in its spec checked).
+- PDF report: built from the same table, so it follows (HARMONIJA PDF built without errors).
+
+---
+
+## 2026-12-14: One save notice, top right, fading out
+
+### Completed
+- "Sve izmene su sačuvane" was shown twice on PB-1 (autosave indicator + the message of "Sačuvaj izmene"). Now only `SaveStatus` shows it: a small notice fixed in the top right corner under the page header (all pages that use it: PB-1, Home, Izmena podataka firmi). "Sačuvano" fades out after 3 s; "Čuvanje…" and errors stay; a save confirmed before the page was opened is not shown again.
+- `Pb1CompanyActions`: no success message any more (errors still shown). `useCellAutosave.flush` sets "saved" again when nothing is left, so "Sačuvaj izmene" brings the notice back.
+- The error's button "Retry" is now "Pokušaj ponovo" (Serbian UI rule).
+- `npx tsc -p .` passes. Not seen in the browser (extension not connected). Global Settings keeps its own save line in the PB-1 comments card (separate, immediate saves).
+- "Izbor iz konta": the description under the title ("Ostvareni iznosi · <line>. Označite konta koja se sabiraju; izbor se pamti za ovo polje firme." and "Sačuvan izbor: …") removed at the user's request; kept only for screen readers (`sr-only`).
+
+---
+
+## 2026-12-14: Priznati iznosi without calculations in lines 56-62
+
+### Completed
+- Poreski bilans, column Priznati iznosi (C): no formula left in lines 56-62. Removed the workbook formulas C70 (line 57 = +C67), C74 (line 59, old Oporeziva dobit; hidden) and C77 (line 62 = C74 - C76; hidden) (`PRIZNATI_WITHOUT_FORMULA` in `app/pb1_formulas.py`). Line 57 Priznati is now a typed amount like lines 56 and 58; lines 59-62 Priznati stay not shown. Nothing else read these cells (C86 is line 69 since 2026-12-13); only E70 (overrun D70 - C70) reads C70.
+- PPDG-1S: no Priznati formulas in its lines 48-54, nothing to change.
+- Checked on every company year with PB-1 values or a PB-1 link (FRIGOLAKTA 2025 shows the workbook's 0 in C70, editable; the others empty, editable); the workbook formula check logs no error. PDF: built from the same table, follows. No stored edits existed in C70 / C74 / C77.
+
+---
+
+## 2026-12-14: Line 59 / 60 rule also after a change (fix)
+
+### Completed
+- The user still saw a value in line 59 next to line 60 in Ostvareni iznosi. Cause: the rule (59 empty while 60 shows the loss, 60 empty without a loss) was applied only when the form was loaded; after every saved field the page got the recomputed cells (`_computed_values`) without it, so line 59 showed its negative result again (and line 60 0,00).
+- Fix: one rule `_blank` in `app/pb1.py`, used on load and in `_computed_values`; new flag `blank` on `Pb1CellOut` and `Pb1ComputedCell` (value None then). The cell keeps its amount format and unit, so a later change can show its value again. Frontend: `Pb1Cell.blank`, `displayValue` shows nothing, `use-pb1` patches `blank` with the value. PDF: `_cell_para` leaves a blank cell empty.
+- Verified both paths: HARMONIJA 2026 (loss 736.905,62): 59 empty / 60 value; SPORTSKO UDRUZENJE RACING 2026 and 1. OKTOBAR 2025 (profit): 59 value / 60 empty, on load and in the values returned after a save. PDFs built. `npx tsc -p .` passes; backend restarted (new field in /openapi.json).
+
+---
+
+## 2026-12-14: Unlock the preliminary report, discard the final report
+
+### Completed
+- Preliminary report: "Otključaj" (confirmation) on a locked preliminary report: editable again, Home "Preliminarni" = 0, event `preliminary_unlocked`. Only while no final report exists and GFI is not marked as done (the database keeps GFI after the preliminary report); otherwise the button is disabled and the text beside it says what to do first (discard the final report / reopen GFI).
+- Final report: "Odbaci konačni izveštaj" (red, confirmation warning that it is permanent) on a final report that is not marked as done nor submitted: every value of the final report and its simulation are deleted, the state goes back to "Napravi iz preliminarnog", event `final_discarded`.
+- Backend: `Pb1Store.unlock_preliminary` / `discard_final` (app/pb1_store.py), `unlock_preliminary` / `discard_final_report` + routes `pb1-report/preliminary-unlock`, `pb1-report/final-discard` (app/pb1.py); `PB1_REPORT_EVENTS` + migration 0032 (CHECK of pb1_report_event.event), applied, `alembic check` clean. History panel labels for both. `npx tsc -p .` passes, backend restarted (routes in /openapi.json). PDF: nothing to change.
+
+### Incident (my test, restored)
+- I tested the flow on HARMONIJA CATERING ORIGINAL (2026, row 10) inside a transaction meant to be rolled back, but the PB-1 / GFI stores open their own sessions, so the steps were committed (18:06:29): final report marked done, unlocked, discarded (31 values deleted), GFI reopened, preliminary unlocked, Home statuses changed, 5 events + 4 change_log rows by user 't'.
+- Restored at once: report state from the luka events (preliminary done 18:02:42, GFI done 18:03:19, final created 18:03:25, not done), the 31 final values (the final report had no edits of its own since its creation and the preliminary report was locked, so they are exactly `_preliminary_values`; original = value, by luka at the creation time), Home 1 / 1 / 0, the 't' rows deleted. Checked: final and preliminary reports equal in all 933 cells, no 't' rows left.
+- Rule (memory): never run write paths against the dev database for a test.
+
+---
+
+## 2026-12-14: No "RSD" in lines 59-62
+
+### Completed
+- Poreski bilans, Ostvareni iznosi: lines 59-62 no longer show " RSD" after the value (`unit_cells` removed from the PDP spec; PPDG-1S lines 51-54 the same). Page and PDF (both read the cell's `unit`). Checked: rows 74-77 have no unit. Backend restarted.
+
+---
+
+## 2026-12-14: Line 69 updated at once (fix)
+
+### Completed
+- Line 69 Poreska osnovica stayed 0 on the page after line 68 (or another line it depends on) was changed, until the page was reloaded. Cause: line 69 is the closing row C86 shown as a form line with its value in column D (`_closing_line`), but the recomputed cells sent with every save (`_computed_values`) named only C86, so the page updated a hidden cell. Fix: for the closing rows shown as lines (`closing_lines`), the recomputed value is sent for column D too. PPDG-1S (its closing line) the same.
+- Checked: HARMONIJA 2026 preliminary (line 63 = 35.000,00): line 68 = 35.000,00, line 69 = 35.000,00 on load and in the values sent after a save (rows 86 C and D); Porez 15% 5.250,00, Mesečna akontacija 437,50. Backend restarted.
+
+---
+
+## 2026-12-14: Year emphasized after the company name
+
+### Completed
+- PB-1 page and the step pages (Preuzimanje, Provera salda): the year is a badge right after the company name in the heading (`YearBadge` in `CompanySteps.tsx`: brand tint, semibold, tabular numbers) and no longer in the grey line below (form · tab · PIB). `npx tsc -p .` passes. PDF: unchanged (its title already names the year).
+
+---
+
+## 2026-12-14: "Predaja izveštaja" page (7 steps), step 1 Pregled
+
+### Completed
+- On the final report marked as done, "Označi kao predat" is replaced by "Predaja izveštaja" (saves, then opens `/companies/:year/:row/predaja/:step`, `SubmissionPage.tsx`): seven steps in a list on the left, the step in a card, previous / next buttons; header with "Nazad na obrazac", company name + year badge, form and PIB, the "Predato" badge.
+- Step 1 Pregled: report steps as badges, a note while the final report is not done, four tiles (Bruto dobit / gubitak, Poreska osnovica, Porez (15% / 10%), Mesečna akontacija), the table Preliminarni | Konačni | Razlika. Backend `GET .../pb1-submission/overview` (`submission_overview`, `_report_figures` in app/pb1.py; read only). Checked read-only on HARMONIJA 2026 (both reports, base 35.000,00, tax 5.250,00) and SPORTSKO 2026 (only preliminary).
+- Step 7 Potpisivanje i kompletiranje holds "Označi kao predat" (same confirmation, only when the final report is done). Steps 2-6: placeholders.
+- `npx tsc -p .` passes; backend restarted (route served). PDF: unchanged (the page is not part of the report).
+
+### Open / next tasks
+- Steps 2-6 and the rest of step 7 to be defined by the user, one by one. Not clicked through in the browser (Chrome extension not connected).
+
+---
+
+## 2026-12-14: Submission step 2, closing classes 5 and 6 to class 7 (TIM)
+
+### Completed
+- Backend `app/tim_closing.py` (router `.../tim-closing`, registered in main.py): `GET` = TIM's overview of "Zatvaranje klasa 5 i 6" (date, warnings, existing ZAT_KL_56); `POST` {datum, potvrdi_upozorenja} = TIM makes the order ("Pravi nalog"), then a second request reads it back from TIM's order list (`dokument=ZAT_KL_56`, `maks_starost=0`) as the confirmation (`confirmed`). `class_seven`: the order's class 7 items summed per konto. `_call` in app/tim.py now takes `method` and a JSON `body`; TIM's 409 stays 409.
+- Frontend `ClosingStep` (SubmissionClosing.tsx) in step 2: overview loaded on open, warnings, date + "Zatvori i pored upozorenja" + "Napravi nalog zatvaranja" with a confirmation; after it the order details with the confirmation badge, "Stavke finansijskog naloga", and "Iznosi preneti na klasu 7".
+- Checked: the overview against the live TIM for HARMONIJA 2026 (4.5 s: date 31.12.2026, 3 warnings (1 order not balanced, 269 not finished, 3 documents not posted), no ZAT_KL_56 yet). The order itself was NOT made by me (it writes into TiM ERP: the user's action). `class_seven` checked on a sample order. `npx tsc -p .` passes; backend restarted.
+
+### Open / next tasks
+- Making the order and its confirmation not tried yet (first real run by the user). Deleting ZAT_KL_56 (TIM DELETE) not offered.
+
+---
+
+## 2026-12-14: Step 2, existing order first, deleting it
+
+### Completed
+- Opening step 2 first checks TiM ERP's order list for "Broj dokumenta" = ZAT_KL_56 (`_find_order`, no cache); when it exists only its data is shown (no warnings, the closing window is not read). Checked live on HARMONIJA 2026: found OK00001 (made by the user at 19:11, 17 items, 12.125.669,61 each side) in 1.0 s.
+- Order view: the document number in an emphasized box, the facts (Nalog, Datum, Status, Vrsta, Kreirao) with more space in a framed row.
+- "Obriši nalog": `DELETE .../tim-closing` -> TIM `DELETE /firme/{id}/zatvaranje-klasa-5-6` (only "u pripremi"), confirmation dialog, then the overview again. Not run by me (it deletes in TiM ERP).
+- `npx tsc -p .` passes; backend restarted (GET / POST / DELETE served).
+
+---
+
+## 2026-12-14: Checkmark for a done submission step
+
+### Completed
+- Predaja izveštaja: a done step shows a green check instead of its number in the step list and a "Završeno" badge in its title. Step 2 is done while the order ZAT_KL_56 exists: `GET .../tim-closing/status` (`closing_status`, only the order-list check) when the page opens, updated by the step after every overview, making or deleting. Step 7 is done once the report is submitted. Checked live: HARMONIJA 2026 -> exists, OK00001. `npx tsc -p .` passes; backend restarted.
+
+---
+
+## 2026-12-14: Step 2 layout
+
+### Completed
+- "Osveži pregled", the "Broj dokumenta ZAT_KL_56" box and "Obriši nalog" moved into the step's title row (portal into the card title: `titleSlot` from SubmissionPage). The line "Salda klasa 5 i 6 se prenose na klasu 7 …" removed; the order's Opis is now one of the facts. Tables smaller: text-xs, compact cells, side by side on wide screens (Stavke 3/5, klasa 7 2/5). `npx tsc -p .` passes.
+- Font size of the two step 2 tables back to normal (`text-sm`, user); the compact cells and the side-by-side layout stay.
+- Step 2 "Stavke finansijskog naloga": the Analitika column removed (user).
+- Step 2: TiM ERP's warnings before the closing are a red table (heading with the total count, # | Upozorenje | Broj dokumenata, counts bold red) instead of a plain list (user).
+
+---
+
+## 2026-12-14: Submission step 3, Zatvaranje tekuće godine
+
+### Completed
+- Backend `app/year_closing.py` (`build_closing`, `_spec`, `year_closing`; route `GET .../pb1-submission/year-closing?book=&tax=`, registered in main.py): the class 7 amounts of ZAT_KL_56 (step 2, live from TiM ERP; else the PB-1 accounting result on 7100) and the tax of the PB-1 / PPDG-1S form (final report once made, else preliminary) -> the order 7100/7110 -> 7200 -> 7210 (tax) + 7230 (rest) -> 3410 / 3510, 7210 -> 4810; the specification before / order / after per konto. Simulation: `book` and / or `tax` replace the real ones.
+- Frontend `YearClosingStep` (step 3): the class 7 amounts of step 2, the simulation (inputs + four combination presets), tiles, the order grouped by its steps, the synthetic specification of class 7 after the order (and 3410 / 3510 / 4810).
+- Checked (pure function, read-only): book profit + tax, book profit no tax, book loss + tax (3510 = 575.000 for loss 500.000 + tax 75.000), book loss no tax, profit smaller than tax: every order balanced, every class 7 konto 0 after it. Real data HARMONIJA 2026 (order OK00003): result 326.478,77, tax 5.250,00, 3410 321.228,77, 4810 5.250,00, order 979.436,31 each side. `npx tsc -p .` passes; backend restarted.
+
+### Open / next tasks
+- Booking the order in TiM ERP: TIM has no API for it yet (only ZAT_KL_56). Konto names in the order are ours (KONTO_NAMES), not read from TiM ERP.
+- Step 3: hovering a row marks every row of the same konto in all its tables (class 7 from step 2, the order, both specifications): golden background with a golden left edge (user).
+- Step 3: besides the same-konto rows (kept), hovering frames the counterpart values (blue ring, bold): the other side of the same posting in the order (e.g. hovering 7200 in posting 2 frames 7210 and 7230 Potražuje; in a loss 7210 frames 7230 Duguje) and those konta's "Nalog" cells in the specification (user).
+- Step 3 layout: the class 7 amounts of step 2 are konto chips in the title row (konto + saldo; tooltip Duguje / Potražuje and the order); the simulation is behind a "Simulacija" toggle in the title row (off: panel hidden, real data).
+- Fix: counterparts were found per step, so 7110 (75,99) framed both 7200 rows of step 1. Every order item now carries its `posting` (backend `ClosingItem.posting`: each 7100 / 7110 pair its own, 7200 / 7210 / 7230 one, 3410|3510 and 4810 one each); counterparts are the other side of the same posting. Checked on HARMONIJA data: 7110 posting 2 = 7200 D 75,99 only. Backend restarted, `npx tsc -p .` passes.
+- Step 3: the class 7 state of step 2 is a small table again ("Klasa 7 pre naloga": konto + name, Duguje, Potražuje, Saldo), now in the title row (instead of chips); hovering its rows marks the konto like elsewhere. Tiles: Knjigovodstveni rezultat, Poreski rezultat (new: the form's tax base, backend `tax_base`, `form_label`), Porez na dobit, Dobit / Gubitak posle poreza. Checked HARMONIJA 2026 (no ZAT_KL_56 at the moment, so the PB-1 result on 7100): -736.981,61 / 35.000,00 / 5.250,00 / -742.231,61 (to 3510).
+- Step 3: the title table at full size (normal font and padding, `shrink-0`, no wrapping inside; the title row wraps instead). The tile "Poreski rezultat (poreska osnovica)" says where it comes from (form, report, line 69 / PPDG-1S 61; backend `report_label`); checked: equal to the PB-1 strip value in both reports (HARMONIJA 2026: 35.000,00).
+- Step 3 hover narrowed (user: "highlights everything"): an order row marks only itself and frames the counterparts of its own posting (no other rows of that konto in the order), plus its konto's row in the title table and specifications; a summary row marks only that konto's summary rows; no frames in the specifications any more.
+- Step 3 specifications: a thick line (3 px, `GROUP_END`) between Konto/Naziv | Pre naloga | Nalog | Posle knjiženja | Saldo, in the headers, rows and totals (user).
+- Step 3 title table "Klasa 7 pre naloga" larger: text-base, roomier cells (px-3, py-1.5 / py-2 header), amount columns at least 9 rem, saldo semibold, a light shadow (user).
+- Step 3: its description "Prenos klase 7 na kapital i obavezu za porez" removed (card and step list; an empty description is not rendered) (user).
+- Step 3: the capital row 3410 (profit) / 3510 (loss) glows in the order and in the specification: pulsing green / red background (1,6 s), bold, coloured text; keyframes and utilities in index.css (tokens, no animation with prefers-reduced-motion). Build checked: the CSS is generated (user).
+- Step 3 order: in every posting the konto being closed comes first and the ending account last (7100 -> 7200, 7110 -> 7200, 7230 -> 3410 / 3510, 7210 -> 4810), whatever its side (`_close` sorts by the `against` konto). Checked: loss case 7230 then 3510, profit case 7230 then 3410. Backend restarted (user).
+
+---
+
+## 2026-12-14: Step 3 substeps, financial order draft
+
+### Completed
+- Step 3's description is back in the step list only ("Prenos klase 7 na kapital i obavezu za porez"; `cardDescription: false`, not in the card).
+- Step 3 has two substeps (tabs): 1. Pregled (the existing content), 2. Finansijski nalog (`OrderDraft`): Broj dokumenta (ZAT_GOD), Datum naloga (31.12.), Opis, the order's facts, its postings in one line each (from -> to, amount), and "Napravi finansijski nalog" (disabled, with the note that the API is being prepared). Real data only; switching to substep 2 turns the simulation off. `npx tsc -p .` passes.
+
+### Open / next tasks
+- The API for making the year-closing order in TiM ERP (TIM automatizacija) and then wiring the button; whether Broj dokumenta / Datum / Opis should be stored.
+- Step 3, substep 2: "Knjiženja naloga" shows the order's items as they will be booked (#, Konto, Naziv, Duguje, Potražuje, totals), each posting starting with a stronger line, the 3410 / 3510 row glowing (user).
+- Step 3: the title table "Klasa 7 pre naloga" is hidden while the substep "Finansijski nalog" is open (shown on Pregled only) (user).
+- Step 3, Pregled: a big "Pravljenje naloga" button at the end (centred, large) opens the substep "Finansijski nalog" (simulation off, scrolled to the top) (user).
+- Step 3, substep 2 "Finansijski nalog": the fields Vrsta dokumenta and Podvrsta of the TiM ERP order (selects with TiM ERP's own lists, the same that TIM automatizacija checks a new order against: 26 Vrste, Podvrsta depends on Vrsta and resets on change, disabled when there is only one; default Ostala knjiženja / Nema), before Broj dokumenta (user). Not stored yet, like the other fields. `npx tsc -p .` passes.
+
+---
+
+## 2026-12-14: Step 3, the year-closing order made in TiM ERP
+
+### Completed
+- Backend `app/year_closing.py`: `GET` / `POST` / `DELETE .../pb1-submission/year-closing/order` (document default ZAT_GOD) through TIM automatizacija: GET = TIM `GET /firme/{id}/nalozi?dokument=&maks_starost=0` (exists or not); POST = TIM `POST /firme/{id}/nalozi` {vrsta, podvrsta, datum, dokument, opis, stavke} with the items of the real order (never the simulation), **no analytic codes** (user: these konta have none), refused while ZAT_KL_56 (step 2) is missing or the order has no items / doesn't balance; read back from the order list afterwards; DELETE = TIM `DELETE /firme/{id}/nalozi?dokument=` (only "u pripremi"). `tim_closing._find_order` takes the document number. Nothing stored.
+- TIM automatizacija (sibling project, uncommitted): new route `DELETE /firme/{id}/nalozi?dokument=&vrsta=&godina=&bilo_koji_status=` (scope nalozi:unos; `pages/fin_nalozi.remove` -> `order_form.delete_existing`; sandbox too); its CLAUDE.md updated. **The running TIM server must be restarted** to serve it (checked: its openapi lists only get, post for /nalozi).
+- Frontend: `SubmissionPage` reads the order when it opens (`yearOrder`); step 3 gets the checkmark while it exists; `YearClosingStep` opens on substep 2 "Finansijski nalog" while it exists (the tab shows a check too). Substep 2: no order = the form + "Napravi finansijski nalog" (confirmation; disabled with the reason while checking, without ZAT_KL_56, or invalid input); order exists = its data (Broj dokumenta, Nalog, Vrsta · Podvrsta, Datum, Status, Opis, Kreirao, its items with totals) and "Obriši nalog" (red, confirmation) + "Osveži".
+- Checked: routes served by our backend (openapi); GET against the local TIM (2026, HARMONIJAEVENT: exists false). Making / deleting not run (it writes to TiM ERP). `npx tsc -p .` passes.
+
+### Open / next tasks
+- Restart TIM automatizacija for the DELETE route; the API key needs the scope `nalozi:unos` (else TIM answers 403, shown as "TIM automatizacija je odbila API ključ").
+- The order is looked up by the document typed (default ZAT_GOD); the step's checkmark on opening checks ZAT_GOD only (another document number is not remembered).
+- Step 3, substep 2: "Obriši nalog" and "Osveži" moved to the top, into the step's title row (portal `titleSlot`, small, like step 2) (user). `npx tsc -p .` passes.
+- Predaja izveštaja: "Prethodni korak" / "Sledeći korak" are a bar stuck to the bottom of the window (`sticky bottom-3`, framed, shadow): large buttons naming the step ("3. Zatvaranje tekuće godine"), the next one filled in the brand colour, "Korak x od 7" with progress dots in the middle (current brand, done green; from md up) (user: "a lot more visible"). `npx tsc -p .` passes.
+- Predaja izveštaja: the step list has a background (framed `bg-muted/60` panel, sticky under the header from md up; the current step a card with a brand border) (user).
+- Step 1 "Pregled" gets its checkmark once "Sledeći korak" is clicked on it (user): kept in `pb1_report_state.overview_done_by/at` (migration 0033, applied; `alembic check` clean), `POST .../pb1-submission/overview-done` (`set_overview_done` in `app/pb1.py`; the first time counts), `overview_done` in the overview answer. Backend serves it (openapi checked); `npx tsc -p .` passes.
+- Predaja izveštaja: step 1 "Pregled" counts as done as soon as any later step is done (derived in `done`, nothing stored) (user).
+- The step list is full height: its panel (`bg-muted/60`, framed) stretches along the step card and is at least as tall as the window below the page header (`md:min-h-[calc(100svh-7.5rem)]`; no longer sticky) (user). `npx tsc -p .` passes.
+- Step 2's "Obriši nalog" (ZAT_KL_56) is not possible while step 3's order ZAT_GOD exists (user): the button is disabled with "Najpre obrišite nalog ZAT_GOD (korak 3)." beside it (`ClosingStep deleteBlocked`, from `yearOrder`), and the backend refuses it with 409 (`delete_closing` reads ZAT_GOD first). Backend restarted (its reload hung again); `npx tsc -p .` passes.
+- Predaja izveštaja: step 2 renamed "Zatvaranje klasa 5 i 6" (was "Knjigovodstveno zatvaranje klasa 5 i 6"; step list, card title, next / previous bar) (user).
+- Predaja izveštaja: a loading bar above the step list and the step (user): a spinning icon, what is loading ("Učitavanje pregleda izveštaja…", "Provera naloga ZAT_KL_56 / ZAT_GOD u TiM ERP-u…", "TiM ERP pravi / briše nalog…", "Računanje naloga zatvaranja tekuće godine…"; joined with " · ") and a stripe sliding along its bottom edge (`animate-progress-slide` in index.css, still with reduced motion); its room (`min-h-10`) is kept so nothing moves. The steps report their work through `onBusy(source, label)` (ClosingStep "closing", YearClosingStep "year", OrderDraft "year-order"); a step that is loading shows a spinner instead of its number in the step list. `npx tsc -p .` and a build pass.
+- Predaja izveštaja: the loading bar is rendered only while something loads (no reserved room any more; the page moves when it comes and goes) (user).
+- Predaja izveštaja opened without a step (from the form, `/predaja`) goes to the last finished step (user): once the overview and the checks of ZAT_KL_56 / ZAT_GOD are back, it replaces the URL with that step (none finished = 1. Pregled); until then the card shows a skeleton and no step is marked current. An explicit step in the URL (step list, next / previous) is kept. `npx tsc -p .` passes.
+- Predaja izveštaja: the loading indicator moved into the page header, left of the theme switch (the header slot of the search field, new `HeaderSlotContent` in `HeaderSearch.tsx`), so showing / hiding it moves nothing on the page (user): a pill with a spinning icon, the first thing loading, "+n" for more (all in its tooltip) and the sliding stripe. Prettier also re-wrapped the long lines of `HeaderSearch.tsx` (formatting only). `npx tsc -p .` passes.
+- Predaja izveštaja: while the step statuses are read (and the last finished step is chosen), the card shows a moving waiting screen instead of the skeleton (user): `WaitingScreen`: a large spinner, one message at a time in random order (what is loading now plus a few fixed ones, e.g. "Sabiram klase 5 i 6"), each sliding in from below every 1,7 s with a shine moving along the text, and three bouncing dots, on a soft brand gradient; keyframes `waiting-slide-in` / `waiting-shine` / `waiting-dot` in index.css (tokens only, still with reduced motion). `npx tsc -p .` and a build pass.
+- Predaja izveštaja: TiM ERP is no longer asked on every step change (user): the page is one route (`/predaja/:step?` in App.tsx), so changing the step keeps it, and it reads once, when Predaja is entered: the overview, step 2's closing overview (`GET .../tim-closing`, instead of `/status`), step 3's real year closing (`GET .../year-closing`) and the order ZAT_GOD. The steps get these copies (`ClosingStep cached` / `onData`, `YearClosingStep cachedReal` / `onReal` / `realPending`) and read again only on their buttons: step 2 "Osveži pregled", making, deleting; step 3 a new "Osveži" on Pregled (title row) and "Osveži" of the order; a simulation still asks the backend. When step 2 makes or deletes ZAT_KL_56, step 3's real data is read again (it is computed from it). Entering Predaja again (from the form) reads everything anew. `npx tsc -p .` and a build pass.
+

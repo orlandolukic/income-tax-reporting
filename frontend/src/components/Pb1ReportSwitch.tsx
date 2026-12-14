@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { CheckCheck, CopyPlus, Loader2, Lock, LockOpen, Send, Undo2 } from "lucide-react";
+import { useNavigate } from "react-router";
+import { CheckCheck, CopyPlus, Loader2, Lock, LockOpen, Send, Trash2, Undo2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -40,11 +41,13 @@ const OPTIONS: { key: Pb1Report; label: string }[] = [
 
 type ReportAction =
   | "preliminary-done"
+  | "preliminary-unlock"
   | "gfi-done"
   | "gfi-reopen"
   | "final"
   | "final-done"
   | "final-unlock"
+  | "final-discard"
   | "submitted"
   | "submission-withdrawn";
 
@@ -54,6 +57,11 @@ const CONFIRM: Partial<Record<ReportAction, { title: string; text: string; label
     title: "Označiti preliminarni izveštaj kao gotov?",
     text: "Preliminarni izveštaj se zaključava: posle se može samo gledati. Na Početnoj se kolona Preliminarni za ovu firmu postavlja na 1, a zatim se prelazi na konačni izveštaj.",
     label: "Označi kao gotov",
+  },
+  "preliminary-unlock": {
+    title: "Otključati preliminarni izveštaj?",
+    text: "Preliminarni izveštaj ponovo može da se menja. Na Početnoj se kolona Preliminarni za ovu firmu vraća na 0, dok se izveštaj ponovo ne označi kao gotov.",
+    label: "Otključaj",
   },
   "gfi-done": {
     title: "Označiti GFI kao gotov?",
@@ -74,6 +82,11 @@ const CONFIRM: Partial<Record<ReportAction, { title: string; text: string; label
     title: "Otključati konačni izveštaj?",
     text: "Konačni izveštaj ponovo može da se menja. Na Početnoj se kolona PB-1, PB-2 za ovu firmu vraća na 0, dok se izveštaj ponovo ne označi kao gotov.",
     label: "Otključaj",
+  },
+  "final-discard": {
+    title: "Odbaciti konačni izveštaj?",
+    text: "Pažnja: svi iznosi konačnog izveštaja i njegova simulacija se trajno brišu i ne mogu da se vrate. Preliminarni izveštaj ostaje kakav jeste; konačni može ponovo da se napravi iz njega. Odbacivanje ostaje u istoriji.",
+    label: "Odbaci konačni izveštaj",
   },
   submitted: {
     title: "Označiti izveštaj kao predat?",
@@ -111,6 +124,7 @@ export function Pb1ReportSwitch({
   preliminaryDone,
   finalCreated,
   finalDone,
+  gfiDone = false,
   submittedAt,
   flush,
   onSelect,
@@ -123,6 +137,7 @@ export function Pb1ReportSwitch({
   preliminaryDone: boolean;
   finalCreated: boolean;
   finalDone: boolean;
+  gfiDone?: boolean; // GFI marked as done: the preliminary report can't be unlocked before GFI is reopened
   submittedAt?: string; // the report is submitted (date and time)
   flush: () => Promise<boolean>;
   onSelect: (report: Pb1Report) => void;
@@ -137,8 +152,8 @@ export function Pb1ReportSwitch({
   const run = async (action: ReportAction) => {
     setBusy(true);
     setError(null);
-    // Locking a report: send its last changes first.
-    const saved = action === "final-unlock" || (await flush());
+    // Locking a report: send its last changes first (not needed to unlock or discard).
+    const saved = ["final-unlock", "preliminary-unlock", "final-discard"].includes(action) || (await flush());
     const failed = saved ? await post(year, row, action) : "Neke izmene još nisu snimljene. Pokušajte ponovo.";
     setBusy(false);
     setConfirming(null);
@@ -148,6 +163,7 @@ export function Pb1ReportSwitch({
     }
     logger.info(`PB-1 report action ${action} (${year}, row ${row})`);
     if (action === "preliminary-done") onSelect("final");
+    else if (action === "preliminary-unlock") onSelect("preliminary");
     else onChanged();
   };
   const confirm = confirming ? CONFIRM[confirming] : undefined;
@@ -159,6 +175,7 @@ export function Pb1ReportSwitch({
   };
   const tinted = (tint: keyof typeof TINTS) => TINTS[tint];
   const submitted = Boolean(submittedAt);
+  const navigate = useNavigate();
 
   return (
     <div className="grid gap-2">
@@ -218,15 +235,17 @@ export function Pb1ReportSwitch({
         )}
         {report === "final" && finalDone && !submitted && (
           <>
+            {/* "Predaja izveštaja" (user, 2026-12-14): a page of seven steps instead of
+                "Označi kao predat" (now its last step). Leaving saves first. */}
             <Button
               variant="outline"
               size="sm"
               className={tinted("success")}
               disabled={busy}
-              onClick={() => setConfirming("submitted")}
+              onClick={() => void flush().then(() => navigate(`/companies/${year}/${row}/predaja`))}
             >
-              {busy ? <Loader2 className="animate-spin" /> : <Send />}
-              Označi kao predat
+              <Send />
+              Predaja izveštaja
             </Button>
             <Button
               variant="outline"
@@ -261,7 +280,48 @@ export function Pb1ReportSwitch({
           </>
         )}
         {report === "preliminary" && preliminaryDone && (
-          <span className="text-muted-foreground text-sm">Preliminarni izveštaj je gotov i zaključan.</span>
+          <>
+            {/* The inverse of "Označi kao gotov" (user, 2026-12-14): only while no final report
+                exists and GFI is not marked as done (they come after the preliminary report). */}
+            <Button
+              variant="outline"
+              size="sm"
+              className={tinted("chart-1")}
+              disabled={busy || finalCreated || gfiDone}
+              title={
+                finalCreated
+                  ? "Konačni izveštaj postoji: prvo ga odbacite."
+                  : gfiDone
+                    ? "GFI je označen kao gotov: prvo ponovo otvorite GFI (na konačnom izveštaju)."
+                    : undefined
+              }
+              onClick={() => setConfirming("preliminary-unlock")}
+            >
+              {busy ? <Loader2 className="animate-spin" /> : <LockOpen />}
+              Otključaj
+            </Button>
+            <span className="text-muted-foreground text-sm">
+              Preliminarni izveštaj je gotov i zaključan.
+              {finalCreated
+                ? " Za otključavanje prvo odbacite konačni izveštaj."
+                : gfiDone
+                  ? " Za otključavanje prvo ponovo otvorite GFI (konačni izveštaj)."
+                  : ""}
+            </span>
+          </>
+        )}
+        {report === "final" && finalCreated && !finalDone && !submitted && (
+          // The inverse of "Napravi iz preliminarnog" (user, 2026-12-14): its values are deleted.
+          <Button
+            variant="outline"
+            size="sm"
+            className={tinted("destructive")}
+            disabled={busy}
+            onClick={() => setConfirming("final-discard")}
+          >
+            {busy ? <Loader2 className="animate-spin" /> : <Trash2 />}
+            Odbaci konačni izveštaj
+          </Button>
         )}
         {report === "final" && finalDone && !submitted && (
           <span className="text-muted-foreground text-sm">Konačni izveštaj je gotov i zaključan.</span>

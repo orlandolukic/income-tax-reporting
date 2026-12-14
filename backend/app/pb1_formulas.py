@@ -271,6 +271,14 @@ PROFIT_LOSS_FORMULAS = {
 }
 FORMULAS["poreski-bilans"].update(PROFIT_LOSS_FORMULAS)
 
+# Priznati iznosi computes nothing in lines 56-62 (user, 2026-12-14): the workbook's formulas of
+# line 57 (C70 = +C67), line 59 (C74, the old Oporeziva dobit) and line 62 (C77 = C74 - C76) are
+# removed. C70 is a typed amount like lines 56 and 58; C74 and C77 are not shown (hidden_cells).
+# Nothing else read them (C86 is line 69 since 2026-12-13).
+PRIZNATI_WITHOUT_FORMULA = ("C70", "C74", "C77")
+for _address in PRIZNATI_WITHOUT_FORMULA:
+    FORMULAS["poreski-bilans"].pop(_address, None)
+
 ADDED_FORMULAS: dict[str, frozenset[str]] = {
     "uporedo": frozenset({"E10", "E11", "E14", "E17", "E18", "E21", "E22", "E25"}),
     "poreski-bilans": frozenset({

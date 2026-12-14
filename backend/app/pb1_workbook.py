@@ -127,6 +127,9 @@ class Pb1TabSpec:
     closing_lines: tuple[tuple[int, int | None], ...] = ()
     # Computed cells shown empty (not 0,00) while their value is 0, as (row, column).
     blank_zero_cells: frozenset[tuple[int, str]] = frozenset()
+    # Computed cells shown empty while their value is negative, as (row, column); the value is still
+    # computed and used by the formulas (line 59 Dobit while line 60 shows the loss).
+    blank_negative_cells: frozenset[tuple[int, str]] = frozenset()
     # Cells whose value is written with " RSD" after it, as (row, column).
     unit_cells: frozenset[tuple[int, str]] = frozenset()
     # Whole rows that are not part of the form (not shown, not stored), as (row, start of the
@@ -178,8 +181,11 @@ PB1_TABS: tuple[Pb1TabSpec, ...] = (
         closing_lines=((85, None), (86, 69)),
         # Line 60 Gubitak only when line 59 is negative (user, 2026-12-13).
         blank_zero_cells=frozenset({(75, "D")}),
-        # Lines 59-62 as "XX.XXX,XX RSD" (user, 2026-12-13); their Priznati iznosi stay empty.
-        unit_cells=frozenset((r, "D") for r in (74, 75, 76, 77)),
+        # Line 59 Dobit not while line 60 shows the loss: only one of the two has a value (user,
+        # 2026-12-14). D74 keeps the signed result: D75 and line 62 read it.
+        blank_negative_cells=frozenset({(74, "D")}),
+        # Lines 59-62 without "RSD" after the value (user, 2026-12-14; was "XX.XXX,XX RSD" since
+        # 2026-12-13): no unit_cells.
         # The workbook's line 32 "Iskoriscena dugorocna rezervisanja koja nisu bila priznata ..."
         # is not a line of the current official form (user, 2026-11-22: removed; 33 follows 32).
         dropped_rows=((41, "Iskoriscena dugorocna rezervisanja koja nisu bila priznata"),),

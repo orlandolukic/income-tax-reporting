@@ -177,6 +177,8 @@ def _para(text: str, size: float, bold: bool = False, align: int = TA_LEFT, colo
 
 
 def _cell_para(cell, column, size: float, *, span: int = 1, bold: bool | None = None, color=None) -> Paragraph:
+    if getattr(cell, "blank", False):
+        return Paragraph("", _style(size))  # shown empty, as on the page (line 59 / 60)
     text, red = format_value(cell.value, cell.format, cell.amount)
     if getattr(column, "dash_empty", False) and cell.editable and not text.strip():
         # An empty editable Konto, as on the page (a locked cell, e.g. in a section row, stays empty).

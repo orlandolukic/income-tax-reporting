@@ -125,9 +125,12 @@ export function CompanyStepHeader({
             Nazad
           </Link>
         </Button>
-        <h1 className="text-xl font-bold tracking-tight">{info?.name ?? "Firma"}</h1>
+        <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight">
+          {info?.name ?? "Firma"}
+          <YearBadge year={year} />
+        </h1>
         <p className="text-muted-foreground text-sm">
-          {info?.form_label ?? "PB-1"} · {year}
+          {info?.form_label ?? "PB-1"}
           {info?.pib && ` · PIB ${info.pib}`}
         </p>
         {children}
@@ -153,5 +156,14 @@ export function NextStepButton({ to, label, disabled }: { to: string; label: str
         <ArrowRight />
       </Link>
     </Button>
+  );
+}
+
+/** The year right after the company's name, emphasized (user, 2026-12-14). */
+export function YearBadge({ year }: { year: number }) {
+  return (
+    <span className="border-brand/40 bg-brand/10 text-brand rounded-md border px-2 py-0.5 text-base font-semibold tabular-nums">
+      {year}
+    </span>
   );
 }

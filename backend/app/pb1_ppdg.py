@@ -208,8 +208,9 @@ def _sheet(pdp: Pb1Sheet) -> Pb1Sheet:
         section_hidden=frozenset(), dropped_cells=frozenset(), dropped_rows=(), amount_fixes=(), head_result=None,
         hidden_cells=frozenset(), closing_lines=CLOSING_LINES,
         blank_zero_cells=frozenset({(LINE_ROWS[LOSS_LINE], "D")}),
-        # The lines matching PDP 59-62 (PB2 51-54) as "XX.XXX,XX RSD" (user, 2026-12-13).
-        unit_cells=frozenset((LINE_ROWS[n], "D") for n in (51, 52, 53, 54)),
+        blank_negative_cells=frozenset({(LINE_ROWS[SUM_LINE], "D")}),  # line 51 only without a loss in 52
+        # The lines matching PDP 59-62 (PB2 51-54) without "RSD" too (user, 2026-12-14).
+        unit_cells=frozenset(),
     )
     return Pb1Sheet(
         spec=spec, name=pdp.name, headers=pdp.headers, column_widths=pdp.column_widths, rows=rows,

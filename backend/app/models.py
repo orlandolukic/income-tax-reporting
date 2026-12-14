@@ -45,6 +45,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -368,6 +369,7 @@ class Pb1ReportState(Base):
         CheckConstraint("(submitted_at IS NULL) = (submitted_by IS NULL)", name="submitted_pair"),
         # Only a final report marked as done can be submitted.
         CheckConstraint("submitted_at IS NULL OR final_done_at IS NOT NULL", name="submitted_after_done"),
+        CheckConstraint("(overview_done_at IS NULL) = (overview_done_by IS NULL)", name="overview_done_pair"),
     )
 
     company_year_id: Mapped[int] = mapped_column(
@@ -388,12 +390,18 @@ class Pb1ReportState(Base):
     # also kept in pb1_report_event.
     submitted_by: Mapped[str | None] = mapped_column(Text)
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Submission step 1 "Pregled" reviewed: set when the user goes on with "Sledeći korak" from it
+    # (its checkmark; user, 2026-12-14). Kept once set.
+    overview_done_by: Mapped[str | None] = mapped_column(Text)
+    overview_done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 # The steps of a company year's PB-1 reports, in pb1_report_event (user, 2026-11-17).
 PB1_REPORT_EVENTS = (
     "preliminary_done", "gfi_done", "gfi_reopened", "final_created", "final_done", "final_unlocked", "submitted",
     "submission_withdrawn",
+    # The inverses of "preliminary_done" and "final_created" (user, 2026-12-14).
+    "preliminary_unlocked", "final_discarded",
 )
 
 
@@ -529,6 +537,9 @@ class Pb1KontoChoice(Base):
     amount_column: Mapped[str] = mapped_column(Text)  # e.g. "Duguje"
     # Write the sum without its sign (user, 2026-12-13: the form's formula already subtracts it).
     absolute: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    # Konta of which only some analytic entries are summed (user, 2026-12-14): konto -> the ids of
+    # the entries picked in its analytic card (app/tim.py entry_id); such a konto is not in `konta`.
+    entries: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     updated_by: Mapped[str] = mapped_column(Text)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 

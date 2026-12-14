@@ -28,7 +28,7 @@ export type SaveResult = {
   /** Recomputed table statistics (totals above the Home table). */
   stats?: TableStats;
   /** PB-1: the tab's computed cells (workbook formulas) after the change. */
-  computed?: { row: number; column: string; value: number | null }[];
+  computed?: { row: number; column: string; value: number | null; blank?: boolean }[];
   /** PB-1: tax loss after the change (the Poreski bilans tax base is negative). */
   loss?: { base: number } | null;
   /** PB-1: accounting and tax result after the change. */
@@ -178,7 +178,11 @@ export function useCellAutosave(callbacks: Callbacks) {
     // Let an editor that is closing (blur) put its change in the queue first.
     await new Promise((resolve) => setTimeout(resolve, 0));
     for (let attempt = 0; attempt < 600; attempt++) {
-      if (queueRef.current.length === 0 && !busyRef.current) return true;
+      if (queueRef.current.length === 0 && !busyRef.current) {
+        // Nothing left: confirm it again (the notice shows for a moment, e.g. after "Sačuvaj izmene").
+        setStatus((s) => (s.state === "error" ? s : { state: "saved", savedAt: new Date() }));
+        return true;
+      }
       if (!busyRef.current) {
         await process();
         return queueRef.current.length === 0;

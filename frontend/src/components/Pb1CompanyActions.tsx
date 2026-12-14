@@ -56,8 +56,7 @@ export function Pb1CompanyActions({
 
   const onSave = () =>
     run("save", async () => {
-      await saveAll();
-      setMessage({ kind: "ok", text: "Sve izmene su sačuvane." });
+      await saveAll(); // confirmed by the save notice (SaveStatus), the only place (user, 2026-12-14)
     });
 
   const onReport = () => {
@@ -101,7 +100,6 @@ export function Pb1CompanyActions({
       <div className="flex flex-wrap items-center gap-2">
         {button("save", "Sačuvaj izmene", <Save />, onSave)}
         {button("report", "Napravi PDF izveštaj", <FileText />, onReport)}
-        {message?.kind === "ok" && <span className="text-success text-sm">{message.text}</span>}
       </div>
       {message?.kind === "error" && (
         <Alert variant="destructive">

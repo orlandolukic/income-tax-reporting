@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCheck, CopyPlus, History, Loader2, LockOpen, Send, Undo2 } from "lucide-react";
+import { CheckCheck, CopyPlus, History, Loader2, LockOpen, Send, Trash2, Undo2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -19,6 +19,8 @@ const EVENTS: Record<string, { label: string; icon: typeof History; tone: string
   final_done: { label: "Konačni izveštaj označen kao gotov", icon: CheckCheck, tone: "text-chart-3 bg-chart-3/10 border-chart-3/40" },
   final_unlocked: { label: "Konačni izveštaj otključan", icon: LockOpen, tone: "text-chart-1 bg-chart-1/10 border-chart-1/40" },
   submitted: { label: "Izveštaj predat", icon: Send, tone: "text-success bg-success/10 border-success/40" },
+  preliminary_unlocked: { label: "Preliminarni izveštaj otključan", icon: LockOpen, tone: "text-chart-1 bg-chart-1/10 border-chart-1/40" },
+  final_discarded: { label: "Konačni izveštaj odbačen", icon: Trash2, tone: "text-destructive bg-destructive/10 border-destructive/40" },
   submission_withdrawn: { label: "Predaja povučena", icon: Undo2, tone: "text-destructive bg-destructive/10 border-destructive/40" },
 };
 

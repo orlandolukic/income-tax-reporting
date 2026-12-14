@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.db import session_scope
@@ -28,6 +28,7 @@ from app.models import (
     Pb1ReportEvent,
     Pb1ReportState,
     Pb1SheetColumn,
+    Pb1SimulationLines,
     Pb1SheetRow,
     Pb1SourceCell,
     Pb1TemplateEdit,
@@ -485,6 +486,50 @@ class Pb1Store:
                 state.final_done_by, state.final_done_at = None, None
             _event(session, company_year.id, "final_done" if done else "final_unlocked", user, now)
             session.flush()
+
+    def unlock_preliminary(self, year: int, company: CompanyKey, user: str) -> None:
+        """The inverse of mark_preliminary_done (user, 2026-12-14): the preliminary report can be
+        edited again. Only while no final report exists and GFI is not marked as done (GFI comes
+        after the preliminary report: reopen it first)."""
+        with self._scope() as session:
+            company_year = self._company_year(session, year, company)
+            state = company_year and session.get(Pb1ReportState, company_year.id)
+            if not state or state.preliminary_done_at is None:
+                raise Pb1StoreError("Preliminarni izveštaj nije označen kao gotov.")
+            if state.final_created_at is not None:
+                raise Pb1StoreError("Konačni izveštaj postoji; prvo ga odbacite.")
+            if state.gfi_done_at is not None:
+                raise Pb1StoreError("GFI je označen kao gotov; prvo ponovo otvorite GFI.")
+            now = datetime.now(timezone.utc)
+            state.preliminary_done_by, state.preliminary_done_at = None, None
+            _event(session, company_year.id, "preliminary_unlocked", user, now)
+            session.flush()
+
+    def discard_final(self, year: int, company: CompanyKey, user: str) -> int:
+        """The inverse of create_final (user, 2026-12-14): every value of the final report and its
+        simulation are deleted, the final report no longer exists (it can be made again from the
+        preliminary one). Only while it is not marked as done nor submitted. Returns the number of
+        values deleted."""
+        with self._scope() as session:
+            company_year = self._company_year(session, year, company)
+            state = company_year and session.get(Pb1ReportState, company_year.id)
+            if not state or state.final_created_at is None:
+                raise Pb1StoreError("Konačni izveštaj još nije napravljen.")
+            if state.submitted_at is not None:
+                raise Pb1StoreError("Izveštaj je predat; prvo povucite predaju.")
+            if state.final_done_at is not None:
+                raise Pb1StoreError("Konačni izveštaj je označen kao gotov; prvo ga otključajte.")
+            deleted = session.execute(delete(Pb1CompanyEdit).where(
+                Pb1CompanyEdit.company_year_id == company_year.id, Pb1CompanyEdit.report == FINAL,
+            )).rowcount
+            session.execute(delete(Pb1SimulationLines).where(
+                Pb1SimulationLines.company_year_id == company_year.id, Pb1SimulationLines.report == FINAL,
+            ))
+            now = datetime.now(timezone.utc)
+            state.final_created_by, state.final_created_at = None, None
+            _event(session, company_year.id, "final_discarded", user, now)
+            session.flush()
+        return deleted
 
     def set_submitted(self, year: int, company: CompanyKey, submitted: bool, user: str) -> None:
         """Marks the report as submitted (now) or withdraws the submission."""

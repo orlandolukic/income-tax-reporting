@@ -23,6 +23,7 @@ export type Pb1Cell = {
   subtotal?: boolean; // signed subtotal of a section's overruns: > 0 red, < 0 green; soft brand background
   simulated?: boolean; // Klasa 5 / 6 including a simulation's additions (not stored)
   unit?: string; // written after the value (lines 59-62: "XX.XXX,XX RSD", user 2026-12-13)
+  blank?: boolean; // shown empty (line 59 while line 60 shows the loss, line 60 without a loss)
 };
 export type Pb1Column = {
   key: string;
@@ -206,7 +207,8 @@ export function usePb1(
           };
           // Computed cells of the tab the change was made in (the page reloads on a tab switch).
           if (edit.pb1?.tab === prev.tab) {
-            for (const c of result.computed ?? []) next = patchCell(next, c.row, c.column, { value: c.value });
+            for (const c of result.computed ?? [])
+              next = patchCell(next, c.row, c.column, { value: c.value, blank: Boolean(c.blank) });
           }
           return next;
         });

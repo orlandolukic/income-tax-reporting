@@ -46,6 +46,8 @@ export function display(cell: Pb1Cell): Display {
 }
 
 function displayValue(cell: Pb1Cell): Display {
+  // Shown empty (line 59 while line 60 shows the loss, line 60 without a loss; user, 2026-12-14).
+  if (cell.blank) return { text: "", red: false, isNumber: false };
   const value = cell.value ?? null;
   if (cell.amount) {
     // Amount field: its number with two decimals; 0 when it has none (empty, " ", #DIV/0!,

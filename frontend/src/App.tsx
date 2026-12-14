@@ -12,6 +12,7 @@ import MigrationPage from "./pages/MigrationPage";
 import CompanyBalancePage from "./pages/CompanyBalancePage";
 import CompanyFetchPage from "./pages/CompanyFetchPage";
 import Pb1Page from "./pages/Pb1Page";
+import SubmissionPage from "./pages/SubmissionPage";
 
 export default function App() {
   return (
@@ -38,6 +39,8 @@ export default function App() {
                 <Route path="/companies/:year/:row/salda" element={<CompanyBalancePage />} />
                 <Route path="/companies/:year/:row/pb1" element={<Pb1Page />} />
                 <Route path="/companies/:year/:row/pb1/:tab" element={<Pb1Page />} />
+                {/* One route, so changing the step keeps the page and what it read (user, 2026-12-14). */}
+                <Route path="/companies/:year/:row/predaja/:step?" element={<SubmissionPage />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

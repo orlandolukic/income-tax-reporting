@@ -109,6 +109,10 @@ class Pb1CellOut(BaseModel):
     simulated: bool = False
     # A unit written after the value (user, 2026-12-13: lines 59-62 as "XX.XXX,XX RSD").
     unit: str | None = None
+    # Shown empty (no 0,00, no unit) while its value is not shown (user, 2026-12-14): line 59 Dobit
+    # while line 60 shows the loss, line 60 without a loss. The page keeps the cell's format, so a
+    # recomputed value (cell update) can show it again; the value is None then.
+    blank: bool = False
 
 
 class Pb1RowOut(BaseModel):
@@ -188,6 +192,7 @@ class Pb1ComputedCell(BaseModel):
     row: int  # Excel row of the form
     column: str
     value: CellValue
+    blank: bool = False  # shown empty (Pb1CellOut.blank)
 
 
 class Pb1Result(BaseModel):
@@ -634,15 +639,38 @@ def _calculator(
     return calc
 
 
+def calc_value(calc: Calculator, tab: str, column: str, row: int) -> float | None:
+    return result_value(calc.value(tab, f"{column}{row}"))
+
+
+def _blank(spec, row: int, column: str, value) -> bool:
+    """A computed cell shown empty: in `blank_zero_cells` while 0 (line 60 without a loss), in
+    `blank_negative_cells` while negative (line 59 while line 60 shows the loss; user, 2026-12-14:
+    only one of the two has a value)."""
+    if (row, column) in spec.blank_zero_cells and not value:
+        return True
+    return (row, column) in spec.blank_negative_cells and isinstance(value, (int, float)) and value < 0
+
+
 def _computed_values(form: Pb1Form, calc: Calculator) -> list[Pb1ComputedCell]:
     cells = set(computed_cells(form.pb1).get(form.tab, set()))
     cells |= {
         (split_address(a)[1], split_address(a)[0])
         for (t, a) in calc.variant.loss_rules if t == form.tab and _loss_zeroed(calc, t, a)
     }
-    computed = [
-        Pb1ComputedCell(row=row, column=column, value=result_value(calc.value(form.tab, f"{column}{row}")))
-        for row, column in sorted(cells)
+    computed = []
+    for row, column in sorted(cells):
+        value = calc_value(calc, form.tab, column, row)
+        # The same "shown empty" rule as when the form is loaded (it was missing here: after a change
+        # line 59 showed its negative result next to line 60; user, 2026-12-14).
+        blank = _blank(form.sheet.spec, row, column, value)
+        computed.append(Pb1ComputedCell(row=row, column=column, value=None if blank else value, blank=blank))
+    # A closing row shown as a form line (line 69 Poreska osnovica, user 2026-12-13) shows its value
+    # (column C) in the middle column D (_closing_line): send it there too, else the page kept the
+    # old value until it was reloaded (user, 2026-12-14: line 69 stayed 0 after line 68 changed).
+    shown_lines = {r for r, number in form.sheet.spec.closing_lines if number is not None}
+    computed += [
+        c.model_copy(update={"column": "D"}) for c in list(computed) if c.row in shown_lines and c.column == "C"
     ]
     if form.sheet.spec.head_result:
         # The extra head row (Saldo Klasa 6 - 5) follows Klasa 5 / Klasa 6 at once.
@@ -692,9 +720,8 @@ def build_pb1_table(form: Pb1Form, simulation: Pb1Simulation | None = None) -> P
             if formula:
                 # Computed with the workbook's formula from the current values; read-only.
                 value, kind, edit = result_value(calc.value(form.tab, f"{key}{row_number}")), None, None
-                if (row_number, key) in sheet.spec.blank_zero_cells and not value:
-                    out[key] = Pb1CellOut(formula=True)  # nothing to show (e.g. line 60 without a loss)
-                    continue
+                if _blank(sheet.spec, row_number, key, value):
+                    value = None  # nothing to show: line 60 without a loss, line 59 while line 60 shows it
             else:
                 value, kind, edit = _cell_view(form, form.tab, row_number, key, cell, edits[form.tab])
                 if (form.tab, f"{key}{row_number}") in simulated:
@@ -730,6 +757,7 @@ def build_pb1_table(form: Pb1Form, simulation: Pb1Simulation | None = None) -> P
                 subtotal=subtotal,
                 green=(positive and minus) or (subtotal and _is_number(value) and float(value) < 0),
                 simulated=(form.tab, f"{key}{row_number}") in simulated,
+                blank=formula and _blank(sheet.spec, row_number, key, calc_value(calc, form.tab, key, row_number)),
             )
         for key, shown in out.items():
             # A value written with its unit (user, 2026-12-13), not an empty cell.
@@ -997,6 +1025,145 @@ def simulate_pb1(year: int, row: int, expenses: float, income: float, user: str,
                             loss_current=_loss(current) is not None, loss_simulated=_loss(simulated) is not None)
 
 
+# --- Submission of the report, step 1 "Pregled" (user, 2026-12-14) -----------------------------
+# "Predaja izveštaja" is a page of seven steps that replaces "Označi kao predat"; step 1 shows the
+# key figures of the reports (computed with the form's own formulas, the same as on the form).
+
+
+class Pb1OverviewFigure(BaseModel):
+    key: str  # klasa5, klasa6, accounting, base, tax, advance, months
+    label: str
+    preliminary: float | None = None  # None: that report has no value (e.g. no final report yet)
+    final: float | None = None
+
+
+class Pb1OverviewOut(BaseModel):
+    year: int
+    row: int
+    company: str
+    pib: str | None = None
+    form_label: str  # "PB-1" / "PPDG-1S"
+    tax_rate: float  # 0.15 / 0.10
+    figures: list[Pb1OverviewFigure]
+    loss_preliminary: bool = False  # tax loss: tax and advance are 0
+    loss_final: bool = False
+    preliminary_done: bool
+    gfi_done: bool
+    final_created: bool
+    final_done: bool
+    submitted_at: datetime | None = None
+    overview_done: bool = False  # step 1 "Pregled" reviewed ("Sledeći korak" from it; user, 2026-12-14)
+
+
+def _report_figures(form: Pb1Form) -> tuple[list[tuple[str, str, float]], bool]:
+    """The key figures of one report: Klasa 5 / 6, the accounting result, the tax base, the tax,
+    the monthly advance and the months in business (labels of the tax rows as on the form)."""
+    calc = _calculator(form, _all_edits(form))
+
+    def number(tab: str, address: str) -> float:
+        return round(result_value(calc.value(tab, address)) or 0.0, 2) + 0.0
+
+    base_tab, base_address = calc.variant.base
+    column, base_row = split_address(base_address)
+    table = build_pb1_table(form)
+    labels = {r.row: str(r.cells["B"].value) for r in table.summary if "B" in r.cells and r.cells["B"].value}
+    klasa5, klasa6 = number(*RESULT_CLASS_5), number(*RESULT_CLASS_6)
+    months_cell = form.pb1.sheets[DEFAULT_TAB].spec.months_cell
+    months = number(DEFAULT_TAB, f"{months_cell[1]}{months_cell[0]}") if months_cell else 12.0
+    figures = [
+        ("klasa5", "Klasa 5 (rashodi)", klasa5),
+        ("klasa6", "Klasa 6 (prihodi)", klasa6),
+        ("accounting", "Knjigovodstveni rezultat (6 - 5)", round(klasa6 - klasa5, 2) + 0.0),
+        ("base", "Poreski rezultat (poreska osnovica)", number(base_tab, base_address)),
+        ("tax", labels.get(base_row + 1, "Porez"), number(base_tab, f"{column}{base_row + 1}")),
+        ("advance", labels.get(base_row + 2, "Mesečna akontacija"), number(base_tab, f"{column}{base_row + 2}")),
+        ("months", "Meseci poslovanja", months),
+    ]
+    return figures, _loss(calc) is not None
+
+
+def submission_overview(year: int, row: int, user: str) -> Pb1OverviewOut:
+    """Step 1 of the submission: the figures of the preliminary and (once made) the final report.
+    Nothing is stored. Raises Pb1EditError."""
+    prelim = load_pb1_form(year, row, DEFAULT_TAB, user, report=PRELIMINARY)
+    state = prelim.state
+    prelim_figures, prelim_loss = _report_figures(prelim)
+    final_figures: dict[str, float] = {}
+    final_loss = False
+    if state.final_created:
+        figures, final_loss = _report_figures(load_pb1_form(year, row, DEFAULT_TAB, user, report=FINAL))
+        final_figures = {key: value for key, _, value in figures}
+    ppdg = prelim.pb1.variant == PPDG
+    return Pb1OverviewOut(
+        year=year, row=row, company=prelim.company.name, pib=prelim.company.pib or None,
+        form_label="PPDG-1S" if ppdg else "PB-1", tax_rate=0.10 if ppdg else 0.15,
+        figures=[
+            Pb1OverviewFigure(key=key, label=label, preliminary=value, final=final_figures.get(key))
+            for key, label, value in prelim_figures
+        ],
+        loss_preliminary=prelim_loss, loss_final=final_loss,
+        preliminary_done=state.preliminary_done, gfi_done=state.gfi_done, final_created=state.final_created,
+        final_done=state.final_done, submitted_at=state.submitted_at,
+        overview_done=_overview_done(year, row),
+    )
+
+
+def _overview_done(year: int, row: int) -> bool:
+    from app.db import session_scope  # noqa: PLC0415
+    from app.models import CompanyYear, Pb1ReportState  # noqa: PLC0415
+    from sqlalchemy import select  # noqa: PLC0415
+
+    with session_scope() as session:
+        done_at = session.scalar(
+            select(Pb1ReportState.overview_done_at)
+            .join(CompanyYear, CompanyYear.id == Pb1ReportState.company_year_id)
+            .where(CompanyYear.year == year, CompanyYear.source_row == row)
+        )
+    return done_at is not None
+
+
+def set_overview_done(year: int, row: int, user: str) -> bool:
+    """Step 1 "Pregled" of the submission reviewed (user, 2026-12-14): who and when, kept once set
+    (the first time counts). Raises Pb1EditError."""
+    from app.db import session_scope  # noqa: PLC0415
+    from app.models import CompanyYear, Pb1ReportState  # noqa: PLC0415
+    from sqlalchemy import select  # noqa: PLC0415
+
+    with session_scope() as session:
+        cy = session.scalar(select(CompanyYear).where(CompanyYear.year == year, CompanyYear.source_row == row))
+        if cy is None:
+            raise Pb1EditError(status.HTTP_404_NOT_FOUND, f"U godini {year} nema firme u redu {row}.")
+        state = session.get(Pb1ReportState, cy.id)
+        if state is None:
+            state = Pb1ReportState(company_year_id=cy.id)
+            session.add(state)
+        if state.overview_done_at is None:
+            state.overview_done_by = user
+            state.overview_done_at = datetime.now().astimezone()
+            logger.info("Submission overview of '%s' (row %d, %s) reviewed by '%s'", cy.name, row, year, user)
+    return True
+
+
+@router.get("/pb1-submission/overview")
+def get_submission_overview(year: int, row: int, username: str = Depends(require_user)) -> Pb1OverviewOut:
+    try:
+        return submission_overview(year, row, username)
+    except Pb1EditError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from None
+
+
+class Pb1OverviewDoneOut(BaseModel):
+    overview_done: bool
+
+
+@router.post("/pb1-submission/overview-done")
+def post_overview_done(year: int, row: int, username: str = Depends(require_user)) -> Pb1OverviewDoneOut:
+    try:
+        return Pb1OverviewDoneOut(overview_done=set_overview_done(year, row, username))
+    except Pb1EditError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from None
+
+
 @router.post("/pb1-simulation")
 def post_pb1_simulation(
     year: int, row: int, simulation: Pb1SimulationIn, report: str | None = None, username: str = Depends(require_user),
@@ -1210,7 +1377,7 @@ class Pb1ReportStateOut(BaseModel):
 
 
 class Pb1ReportEventOut(BaseModel):
-    event: str  # preliminary_done, final_created, final_done, final_unlocked, submitted, submission_withdrawn
+    event: str  # preliminary_done / _unlocked, gfi_done / _reopened, final_created / _discarded, final_done / _unlocked, submitted, submission_withdrawn
     at: datetime
     by: str
 
@@ -1348,6 +1515,52 @@ def create_final_report(year: int, row: int, user: str) -> Pb1ReportStateOut:
         raise Pb1EditError(status.HTTP_409_CONFLICT, str(exc)) from None
     logger.info("PB-1 final report of '%s' (row %d, %s) created by '%s': %d values copied", form.company.name, row, year, user, copied)
     return _state_out(form.store.report_state(year, form.company_key))
+
+
+def unlock_preliminary(year: int, row: int, user: str) -> Pb1ReportStateOut:
+    """Unlocks the company's preliminary PB-1 report (the inverse of mark_preliminary_done; user,
+    2026-12-14): editable again, Home "Preliminarni" = 0. Only while no final report exists and
+    GFI is not marked as done. Raises Pb1EditError."""
+    form = load_pb1_form(year, row, DEFAULT_TAB, user, report=PRELIMINARY)
+    if form.state.preliminary_done:
+        try:
+            form.store.unlock_preliminary(year, form.company_key, user)
+        except Pb1StoreError as exc:
+            raise Pb1EditError(status.HTTP_409_CONFLICT, str(exc)) from None
+        logger.info("PB-1 preliminary report of '%s' (row %d, %s) unlocked by '%s'", form.company.name, row, year, user)
+        _set_home_status(year, row, PRELIMINARY_FIELD, 0, user)
+    return _state_out(form.store.report_state(year, form.company_key))
+
+
+def discard_final_report(year: int, row: int, user: str) -> Pb1ReportStateOut:
+    """Discards the company's final PB-1 report (the inverse of create_final_report; user,
+    2026-12-14): its values and simulation are deleted; it can be made again from the preliminary
+    report. Only while it is not marked as done nor submitted. Raises Pb1EditError."""
+    form = load_pb1_form(year, row, DEFAULT_TAB, user, report=PRELIMINARY)
+    if form.state.final_created:
+        try:
+            deleted = form.store.discard_final(year, form.company_key, user)
+        except Pb1StoreError as exc:
+            raise Pb1EditError(status.HTTP_409_CONFLICT, str(exc)) from None
+        logger.info("PB-1 final report of '%s' (row %d, %s) discarded by '%s': %d values deleted",
+                    form.company.name, row, year, user, deleted)
+    return _state_out(form.store.report_state(year, form.company_key))
+
+
+@router.post("/pb1-report/preliminary-unlock")
+def post_preliminary_unlock(year: int, row: int, username: str = Depends(require_user)) -> Pb1ReportStateOut:
+    try:
+        return unlock_preliminary(year, row, username)
+    except Pb1EditError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from None
+
+
+@router.post("/pb1-report/final-discard")
+def post_final_discard(year: int, row: int, username: str = Depends(require_user)) -> Pb1ReportStateOut:
+    try:
+        return discard_final_report(year, row, username)
+    except Pb1EditError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from None
 
 
 @router.post("/pb1-report/preliminary-done")

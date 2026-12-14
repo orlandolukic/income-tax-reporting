@@ -12,11 +12,18 @@ import { cn } from "@/lib/utils";
  * it appears there (a portal), and goes away with the page.
  */
 
-const SlotContext = createContext<{ slot: HTMLElement | null; setSlot: (el: HTMLElement | null) => void } | null>(null);
+const SlotContext = createContext<{
+  slot: HTMLElement | null;
+  setSlot: (el: HTMLElement | null) => void;
+} | null>(null);
 
 export function HeaderSearchProvider({ children }: { children: ReactNode }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
-  return <SlotContext.Provider value={{ slot, setSlot }}>{children}</SlotContext.Provider>;
+  return (
+    <SlotContext.Provider value={{ slot, setSlot }}>
+      {children}
+    </SlotContext.Provider>
+  );
 }
 
 /** The place in the header where a page's search field appears. */
@@ -25,8 +32,22 @@ export function HeaderSearchSlot() {
   return <div ref={context?.setSlot} className="flex min-w-0 items-center" />;
 }
 
+/**
+ * Anything else a page shows in that header slot (user, 2026-12-14: the submission page's loading
+ * indicator, so showing and hiding it moves nothing on the page).
+ */
+export function HeaderSlotContent({ children }: { children: ReactNode }) {
+  const slot = useContext(SlotContext)?.slot;
+  return slot ? createPortal(children, slot) : null;
+}
+
 /** Matches of a search that steps through them (PB-1): "2 / 5" with previous / next. */
-export type SearchSteps = { current: number; total: number; onPrevious: () => void; onNext: () => void };
+export type SearchSteps = {
+  current: number;
+  total: number;
+  onPrevious: () => void;
+  onNext: () => void;
+};
 
 export function HeaderSearch({
   value,
@@ -65,7 +86,10 @@ export function HeaderSearch({
               else steps.onNext();
             }
           }}
-          className={cn("h-9 ps-8 pe-8 [&::-webkit-search-cancel-button]:hidden", searching && "border-brand/60")}
+          className={cn(
+            "h-9 ps-8 pe-8 [&::-webkit-search-cancel-button]:hidden",
+            searching && "border-brand/60",
+          )}
         />
         {searching && (
           <button
@@ -86,12 +110,28 @@ export function HeaderSearch({
               steps.total ? "text-muted-foreground" : "text-destructive",
             )}
           >
-            {steps.total ? `${steps.current + 1} / ${steps.total}` : (emptyText ?? "0")}
+            {steps.total
+              ? `${steps.current + 1} / ${steps.total}`
+              : (emptyText ?? "0")}
           </span>
-          <Button variant="ghost" size="icon" className="size-8" aria-label="Prethodni pogodak" disabled={!steps.total} onClick={steps.onPrevious}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-8"
+            aria-label="Prethodni pogodak"
+            disabled={!steps.total}
+            onClick={steps.onPrevious}
+          >
             <ChevronUp />
           </Button>
-          <Button variant="ghost" size="icon" className="size-8" aria-label="Sledeći pogodak" disabled={!steps.total} onClick={steps.onNext}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-8"
+            aria-label="Sledeći pogodak"
+            disabled={!steps.total}
+            onClick={steps.onNext}
+          >
             <ChevronDown />
           </Button>
         </>

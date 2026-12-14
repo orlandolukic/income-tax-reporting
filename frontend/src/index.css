@@ -170,3 +170,75 @@
     transparent 1px 6px
   );
 }
+
+/* The capital row of the year closing (3410 Neraspoređena dobit / 3510 Gubitak tekuće godine),
+   the most important row (user, 2026-12-14): its cells glow softly, green for a profit, red for a
+   loss. Tokens only; still (no animation) for users who prefer reduced motion. */
+@keyframes capital-glow-success {
+  0%, 100% { background-color: color-mix(in oklch, var(--success) 10%, transparent); }
+  50% { background-color: color-mix(in oklch, var(--success) 38%, transparent); }
+}
+@keyframes capital-glow-destructive {
+  0%, 100% { background-color: color-mix(in oklch, var(--destructive) 10%, transparent); }
+  50% { background-color: color-mix(in oklch, var(--destructive) 38%, transparent); }
+}
+@utility animate-capital-profit {
+  background-color: color-mix(in oklch, var(--success) 22%, transparent);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: capital-glow-success 1.6s ease-in-out infinite;
+  }
+}
+/* The loading bar of the submission page (user, 2026-12-14): a short stripe sliding across. */
+@keyframes progress-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+@utility animate-progress-slide {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: progress-slide 1.4s ease-in-out infinite;
+  }
+}
+/* The waiting screen of the submission page (user, 2026-12-14): each message slides in from
+   below, a shine moves along the text, the dots bounce. Still with reduced motion. */
+@keyframes waiting-slide-in {
+  0% { transform: translateY(70%); opacity: 0; filter: blur(3px); }
+  100% { transform: translateY(0); opacity: 1; filter: blur(0); }
+}
+@keyframes waiting-shine {
+  0% { background-position: 200% 50%; }
+  100% { background-position: -200% 50%; }
+}
+@keyframes waiting-dot {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
+  40% { transform: translateY(-0.5rem); opacity: 1; }
+}
+@utility animate-waiting-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: waiting-slide-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+@utility text-waiting-shine {
+  color: transparent;
+  background-image: linear-gradient(
+    100deg,
+    var(--muted-foreground) 35%,
+    var(--brand) 50%,
+    var(--muted-foreground) 65%
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: waiting-shine 2.4s linear infinite;
+  }
+}
+@utility animate-waiting-dot {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: waiting-dot 1.2s ease-in-out infinite;
+  }
+}
+@utility animate-capital-loss {
+  background-color: color-mix(in oklch, var(--destructive) 22%, transparent);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: capital-glow-destructive 1.6s ease-in-out infinite;
+  }
+}

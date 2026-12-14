@@ -8,7 +8,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -17,7 +16,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatNumber } from "@/lib/excel-format";
-import { KontoAnalyticDialog, type KontoAnalyticTarget } from "@/components/KontoAnalytic";
+import {
+  type CardRow,
+  type CardSelection,
+  ENTRY_KEY,
+  entryAmount,
+  KontoAnalyticDialog,
+  type KontoAnalyticTarget,
+} from "@/components/KontoAnalytic";
 import { matches, searchText } from "@/lib/search";
 import { cn } from "@/lib/utils";
 import { getLogger } from "@/logger";
@@ -177,6 +183,9 @@ export function AccountsTable({
   onCheck,
   className,
   analyticFor,
+  partial,
+  cardSelection,
+  onCardLoaded,
 }: {
   data: TimAccounts;
   query: string;
@@ -188,6 +197,11 @@ export function AccountsTable({
   defaults?: Set<string>;
   sumColumn?: (konto: string) => string;
   onCheck?: (konto: string) => void;
+  // Konta of which only some analytic entries are picked: konto -> entry ids (checkbox "−").
+  partial?: Record<string, string[]>;
+  // The analytic card opened from the picker: its entries can be picked too (user, 2026-12-14).
+  cardSelection?: (konto: string) => CardSelection | undefined;
+  onCardLoaded?: (konto: string, rows: CardRow[]) => void;
 }) {
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [card, setCard] = useState<KontoAnalyticTarget | null>(null);
@@ -231,7 +245,7 @@ export function AccountsTable({
 
   return (
     <div className={cn("min-h-0 flex-1 overflow-auto rounded-md border", className)}>
-      <table className="w-full caption-bottom text-sm">
+      <table className="w-full caption-bottom text-sm [&_td]:border-r [&_th]:border-r [&_td:last-child]:border-r-0 [&_th:last-child]:border-r-0">
         <TableHeader className="bg-muted sticky top-0 z-10 shadow-[inset_0_-1px_0_var(--border)] [&_tr]:border-b-0">
           <TableRow className="hover:bg-transparent">
             {picking && (
@@ -258,33 +272,57 @@ export function AccountsTable({
           )}
           {shown.map((account) => {
             const isOpen = open.has(account.konto) || (Boolean(wanted) && !matches(wanted, [account.konto, account.name]));
-            const on = checked?.has(account.konto) ?? false;
+            const some = partial?.[account.konto]?.length ?? 0;
+            const on = (checked?.has(account.konto) ?? false) || some > 0;
             return (
               <Fragment key={account.konto}>
                 <TableRow className={cn("hover:bg-transparent", on && "bg-brand/10 hover:bg-brand/10")}>
                   {picking && (
                     <TableCell className="align-middle">
                       <Checkbox
-                        checked={on}
+                        checked={some > 0 ? "indeterminate" : on}
                         aria-label={`Izaberi konto ${account.konto}`}
                         onCheckedChange={() => onCheck?.(account.konto)}
                       />
                     </TableCell>
                   )}
                   <TableCell className="font-medium tabular-nums">
-                    <button
-                      type="button"
-                      className="hover:text-brand flex cursor-pointer items-center gap-1 disabled:cursor-default"
-                      disabled={account.rows.length === 0}
-                      aria-expanded={isOpen}
-                      title={account.rows.length ? "Prikaži analitiku konta" : undefined}
-                      onClick={() => toggleOpen(account.konto)}
-                    >
-                      <ChevronRight
-                        className={cn("size-4 transition-transform", isOpen && "rotate-90", !account.rows.length && "invisible")}
-                      />
-                      {account.konto}
-                    </button>
+                    <span className="flex items-center gap-1">
+                      {/* The chevron opens the konto's analytic rows of the synthetic report; the
+                          konto number opens its analytic card (user, 2026-12-14). */}
+                      <button
+                        type="button"
+                        className="hover:text-brand cursor-pointer disabled:cursor-default"
+                        disabled={account.rows.length === 0}
+                        aria-expanded={isOpen}
+                        aria-label={`Prikaži analitiku konta ${account.konto}`}
+                        title={account.rows.length ? "Prikaži analitiku konta" : undefined}
+                        onClick={() => toggleOpen(account.konto)}
+                      >
+                        <ChevronRight
+                          className={cn("size-4 transition-transform", isOpen && "rotate-90", !account.rows.length && "invisible")}
+                        />
+                      </button>
+                      {analyticFor ? (
+                        <button
+                          type="button"
+                          className="hover:text-brand cursor-pointer underline-offset-2 hover:underline"
+                          title="Analitička kartica konta"
+                          onClick={() => setCard({ ...analyticFor, konto: account.konto, name: account.name })}
+                        >
+                          {account.konto}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="hover:text-brand cursor-pointer disabled:cursor-default"
+                          disabled={account.rows.length === 0}
+                          onClick={() => toggleOpen(account.konto)}
+                        >
+                          {account.konto}
+                        </button>
+                      )}
+                    </span>
                   </TableCell>
                   <TableCell className="whitespace-normal">
                     {account.name}
@@ -299,6 +337,16 @@ export function AccountsTable({
                         <FileText className="size-3" />
                         kartica
                       </span>
+                    )}
+                    {some > 0 && (
+                      <button
+                        type="button"
+                        className="border-brand/40 bg-brand/10 text-brand ms-2 cursor-pointer rounded border px-1.5 py-0.5 text-xs"
+                        title="Označene su pojedine stavke analitike; otvori analitičku karticu"
+                        onClick={() => analyticFor && setCard({ ...analyticFor, konto: account.konto, name: account.name })}
+                      >
+                        {some} {some % 10 === 1 && some % 100 !== 11 ? "stavka" : "stavki"}
+                      </button>
                     )}
                     {defaults?.has(account.konto) && (
                       <span className="border-chart-2/40 bg-chart-2/10 text-chart-2 ms-2 rounded border px-1.5 py-0.5 text-xs">
@@ -365,6 +413,8 @@ export function AccountsTable({
       {card && (
         <KontoAnalyticDialog
           target={card}
+          selection={cardSelection?.(card.konto)}
+          onLoaded={onCardLoaded}
           onClose={() => setCard(null)}
           onFetched={(konto, at) => setFetchedNow((now) => ({ ...now, [konto]: at }))}
         />
@@ -528,6 +578,7 @@ type KontoChoice = {
   konta: string[];
   amount_column: string;
   absolute: boolean; // the sum is written without its sign
+  entries?: Record<string, string[]>; // konto -> analytic entries picked (only some of them)
   default: boolean; // nothing stored: the field's defaults
   default_konta: string[];
   default_column: string;
@@ -557,6 +608,40 @@ function prefixRange(prefix: string): string {
   return prefix.length >= 4 ? prefix : `${prefix} (${prefix.padEnd(4, "0")}–${prefix.padEnd(4, "9")})`;
 }
 
+/** The synthetic column summed (picker and its analytic cards). */
+function ColumnSelect({
+  value,
+  columns,
+  onChange,
+  className,
+}: {
+  value: string;
+  columns: string[];
+  onChange: (column: string) => void;
+  className?: string;
+}) {
+  return (
+    <Select value={value} onValueChange={onChange} disabled={!columns.length}>
+      <SelectTrigger className={cn("w-80", className)} aria-label="Kolona koja se sabira">
+        <SelectValue placeholder="Kolona" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={AUTO_COLUMN}>Rashodi Duguje, prihodi Potražuje</SelectItem>
+        {columns.map((c) => (
+          <SelectItem key={c} value={c}>
+            {c}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+/** "1 konto", "3 konta", "11 konta" (Serbian plural). */
+function kontaCount(n: number): string {
+  return `${n} ${n % 10 === 1 && n % 100 !== 11 ? "konto" : "konta"}`;
+}
+
 export function TimKontoPicker({
   year,
   row,
@@ -583,6 +668,10 @@ export function TimKontoPicker({
   const [group, setGroup] = useState<KontoGroup>("svi");
   const [ranges, setRanges] = useState("");
   const [rangeNote, setRangeNote] = useState<{ text: string; bad: boolean } | null>(null);
+  // Konta of which only some analytic entries are picked (konto -> ids), and the cards' entries
+  // loaded to sum them (user, 2026-12-14).
+  const [entries, setEntries] = useState<Record<string, string[]>>({});
+  const [cardRows, setCardRows] = useState<Record<string, CardRow[]>>({});
   const url = target
     ? `/api/reporting-years/${year}/companies/${row}/tim-report/konto-choice/poreski-bilans/${target.row}/${target.column}`
     : null;
@@ -608,6 +697,7 @@ export function TimKontoPicker({
     if (!c) return;
     setChoice(c);
     setChecked(new Set(c.konta));
+    setEntries(c.entries ?? {});
     setColumn(c.amount_column);
     setAbsolute(Boolean(c.absolute));
     if (opening) setGroup(c.default_group ?? "svi");
@@ -620,6 +710,7 @@ export function TimKontoPicker({
     setRangeNote(null);
     setChoice(null);
     setChecked(new Set());
+    setEntries({});
     setError(null);
     if (!url) return;
     let cancelled = false;
@@ -639,19 +730,78 @@ export function TimKontoPicker({
 
   const data = accounts.data;
   const columns = data?.columns ?? [];
-  const chosen = (data?.accounts ?? []).filter((a) => checked.has(a.konto));
+  const chosen = (data?.accounts ?? []).filter((a) => checked.has(a.konto) || entries[a.konto]?.length);
   const columnFor = useCallback((konto: string) => (column === AUTO_COLUMN ? autoColumn(konto) : column), [column]);
-  const total = Math.round(chosen.reduce((s, a) => s + (a.sums[columnFor(a.konto)] ?? 0), 0) * 100) / 100;
+  const partSum = (konto: string) => {
+    const ids = new Set(entries[konto] ?? []);
+    return (cardRows[konto] ?? [])
+      .filter((r) => ids.has(String(r[ENTRY_KEY])))
+      .reduce((t, r) => t + entryAmount(r, columnFor(konto)), 0);
+  };
+  const total =
+    Math.round(
+      chosen.reduce((s, a) => s + (entries[a.konto]?.length ? partSum(a.konto) : (a.sums[columnFor(a.konto)] ?? 0)), 0) * 100,
+    ) / 100;
+  // The cards of the konta with picked entries, to sum them (stored cards only; GET).
+  const partialKonta = Object.keys(entries).filter((k) => entries[k].length && !cardRows[k]).join(",");
+  useEffect(() => {
+    if (!partialKonta) return;
+    let cancelled = false;
+    for (const konto of partialKonta.split(",")) {
+      (async () => {
+        try {
+          const res = await fetch(`/api/reporting-years/${year}/companies/${row}/tim-report/analytic/${encodeURIComponent(konto)}`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const body = (await res.json()) as { rows: CardRow[] };
+          if (!cancelled) setCardRows((now) => ({ ...now, [konto]: body.rows }));
+        } catch (err) {
+          logger.error(`Loading the analytic card of konto ${konto} for the picked entries failed`, err);
+        }
+      })();
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [partialKonta, year, row]);
+  // The analytic card of a konto, opened from this picker: its entries can be picked.
+  const cardSelection = (konto: string): CardSelection => ({
+    picked: entries[konto]?.length ? new Set(entries[konto]) : checked.has(konto) ? "all" : "none",
+    column: columnFor(konto),
+    // The same choice of column as in the picker (user, 2026-12-14).
+    columnControl: <ColumnSelect value={column} columns={columns} onChange={setColumn} className="h-7 w-64" />,
+    onChange: (picked) => {
+      setEntries((now) => {
+        const next = { ...now };
+        if (picked instanceof Set) next[konto] = [...picked];
+        else delete next[konto];
+        return next;
+      });
+      setChecked((now) => {
+        const next = new Set(now);
+        if (picked === "all") next.add(konto);
+        else next.delete(konto);
+        return next;
+      });
+    },
+  });
   // Without the minus sign when chosen (user, 2026-12-13: the form's formula already subtracts it).
   const written = absolute ? Math.abs(total) : total;
   const defaults = useMemo(() => new Set(choice?.default_konta ?? []), [choice]);
-  const toggle = (konto: string) =>
+  // A konto's checkbox: on (the whole konto) / off; a konto with some entries picked ("−") becomes whole.
+  const toggle = (konto: string) => {
+    const some = Boolean(entries[konto]?.length);
+    setEntries((now) => {
+      const next = { ...now };
+      delete next[konto];
+      return next;
+    });
     setChecked((now) => {
       const next = new Set(now);
-      if (next.has(konto)) next.delete(konto);
+      if (next.has(konto) && !some) next.delete(konto);
       else next.add(konto);
       return next;
     });
+  };
 
   // Check (or uncheck) every konto of the typed ranges, in every tab.
   const markRanges = (on: boolean) => {
@@ -691,27 +841,20 @@ export function TimKontoPicker({
   };
   const write = () =>
     run(async () => {
-      const saved = await call("PUT", { konta: [...checked], amount_column: column, absolute });
+      const saved = await call("PUT", { konta: [...checked], amount_column: column, absolute, entries });
       if (!saved) return;
       apply(saved);
       onWrite(written);
     });
   const reset = () => run(async () => apply(await call("DELETE")));
 
-  const savedNote = choice && !choice.default && choice.updated_at
-    ? ` Sačuvan izbor: ${choice.updated_by}, ${new Date(choice.updated_at).toLocaleString("sr-Latn-RS", { dateStyle: "short", timeStyle: "short" })}.`
-    : "";
-
   return (
     <Dialog open={target !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className={FULL_HEIGHT}>
         <DialogHeader>
           <DialogTitle>Izbor iz konta</DialogTitle>
-          <DialogDescription>
-            {target ? `Ostvareni iznosi · ${target.label}. ` : ""}
-            Označite konta koja se sabiraju; izbor se pamti za ovo polje firme.
-            {savedNote}
-          </DialogDescription>
+          {/* No visible description (user, 2026-12-14); the field for screen readers only. */}
+          <DialogDescription className="sr-only">{target ? `Ostvareni iznosi · ${target.label}` : "Izbor iz konta"}</DialogDescription>
         </DialogHeader>
         {data && <BalanceAlert data={data} />}
         {error && (
@@ -725,19 +868,7 @@ export function TimKontoPicker({
           </div>
           <div className="flex items-center gap-2 text-sm">
             <span className="text-muted-foreground">Sabira se kolona</span>
-            <Select value={column} onValueChange={setColumn} disabled={!columns.length}>
-              <SelectTrigger className="w-80" aria-label="Kolona koja se sabira">
-                <SelectValue placeholder="Kolona" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={AUTO_COLUMN}>Rashodi Duguje, prihodi Potražuje</SelectItem>
-                {columns.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <ColumnSelect value={column} columns={columns} onChange={setColumn} />
           </div>
         </div>
         {/* The field's default konta, always in sight (user, 2026-12-13). */}
@@ -814,43 +945,49 @@ export function TimKontoPicker({
               defaults={defaults}
               sumColumn={columnFor}
               onCheck={toggle}
+              partial={entries}
+              cardSelection={cardSelection}
+              onCardLoaded={(konto, rows) => setCardRows((now) => ({ ...now, [konto]: rows }))}
             />
           )}
         </Body>
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm">
-          <span className="text-muted-foreground">
-            Označeno konta: <span className="text-foreground font-medium tabular-nums">{chosen.length}</span> · Trenutna
-            vrednost polja: <span className="tabular-nums">{formatAmount(target?.current ?? 0)}</span>
-          </span>
-          <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span>
-              Zbir označenih ({column === AUTO_COLUMN ? "rashodi Duguje, prihodi Potražuje" : column || "-"}):{" "}
-              <span className="tabular-nums">{formatAmount(total)}</span>
-            </span>
-            <label className="flex cursor-pointer items-center gap-2">
-              <Checkbox checked={absolute} onCheckedChange={(v) => setAbsolute(v === true)} />
-              Upiši bez minusa
-            </label>
-            <span>
-              Upisuje se: <span className="text-base font-semibold tabular-nums">{formatAmount(written)}</span>
-            </span>
-          </span>
-        </div>
-        <DialogFooter className="sm:justify-between">
-          <Button variant="outline" disabled={busy || !choice || choice.default} onClick={reset}>
+        {/* The footer, minimal (user, 2026-12-14): how many konta, the amount written, "bez minusa"
+            and the buttons; the summed column is the select above. */}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t pt-4">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground"
+            disabled={busy || !choice || choice.default}
+            onClick={reset}
+          >
             <RotateCcw />
             Vrati podrazumevana konta
           </Button>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row">
-            <Button variant="outline" onClick={onClose}>
-              Otkaži
-            </Button>
-            <Button disabled={busy || !choice || !column} onClick={write}>
-              {busy ? <Loader2 className="animate-spin" /> : <ListPlus />}
-              Upiši zbir u polje
-            </Button>
+          <div className="ms-auto flex flex-wrap items-center gap-x-6 gap-y-3">
+            <label className="text-muted-foreground flex cursor-pointer items-center gap-2 text-sm">
+              <Checkbox checked={absolute} onCheckedChange={(v) => setAbsolute(v === true)} />
+              Bez minusa
+            </label>
+            <div className="text-end leading-tight">
+              <div className="text-muted-foreground text-xs">
+                {kontaCount(chosen.length)} · sada {formatAmount(target?.current ?? 0)}
+              </div>
+              <div className={cn("text-2xl font-semibold tabular-nums", written < 0 && "text-destructive")}>
+                {formatAmount(written)}
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={onClose}>
+                Otkaži
+              </Button>
+              <Button disabled={busy || !choice || !column} onClick={write}>
+                {busy ? <Loader2 className="animate-spin" /> : <ListPlus />}
+                Upiši u polje
+              </Button>
+            </div>
           </div>
-        </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   );

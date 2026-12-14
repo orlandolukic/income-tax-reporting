@@ -188,11 +188,18 @@ def put_tim_settings(update: TimSettingsUpdate, username: str = Depends(require_
 # --- the TIM API -------------------------------------------------------------------------------
 
 
-def _call(url: str, key: str, path: str, query: dict | None = None, timeout: float = QUICK_TIMEOUT) -> dict:
-    """GET `path` of the TIM API; its JSON answer. Raises TimError with a Serbian message."""
+def _call(url: str, key: str, path: str, query: dict | None = None, timeout: float = QUICK_TIMEOUT,
+          method: str = "GET", body: dict | None = None) -> dict:
+    """`method` `path` of the TIM API (GET, or POST / DELETE with a JSON `body`); its JSON answer.
+    Raises TimError with a Serbian message (TIM's own message; a 409 stays 409)."""
     address = url + API_BASE + path + ("?" + urlencode(query) if query else "")
-    request = Request(address, headers={"Authorization": f"Bearer {key}", "Accept": "application/json"})
-    logger.debug("TIM API GET %s", address)
+    headers = {"Authorization": f"Bearer {key}", "Accept": "application/json"}
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    request = Request(address, data=data, headers=headers, method=method)
+    logger.debug("TIM API %s %s", method, address)
     try:
         with urlopen(request, timeout=timeout) as response:
             return json.loads(response.read().decode("utf-8"))
@@ -208,6 +215,8 @@ def _call(url: str, key: str, path: str, query: dict | None = None, timeout: flo
             message = f"TIM automatizacija je odbila API ključ: {message or exc.reason}"
         elif exc.code == 404:
             code = status.HTTP_404_NOT_FOUND
+        elif exc.code == 409:
+            code = status.HTTP_409_CONFLICT
         elif exc.code == 429:
             code = status.HTTP_503_SERVICE_UNAVAILABLE
         elif exc.code in (503, 504):
@@ -696,6 +705,7 @@ class KontoChoiceIn(BaseModel):
     konta: list[str]
     amount_column: str
     absolute: bool = False  # write the sum without its sign
+    entries: dict[str, list[str]] = {}  # konto -> the analytic entries picked (only some of them)
 
 
 class KontoChoiceOut(BaseModel):
@@ -704,6 +714,8 @@ class KontoChoiceOut(BaseModel):
     # The sum is written without its sign (user, 2026-12-13: e.g. -500.000,00 as 500.000,00, the
     # form's formula already subtracts the line).
     absolute: bool = False
+    # Konta of which only some analytic entries are summed (user, 2026-12-14): konto -> entry ids.
+    entries: dict[str, list[str]] = {}
     default: bool  # nothing stored: the defaults
     default_konta: list[str]
     default_column: str
@@ -754,19 +766,29 @@ def _line_defaults(table, cell_row: int, sale_rows: dict[str, int], columns: lis
     return konta, column, prefixes, group
 
 
-def konto_sum(accounts: list[TimAccount], konta: list[str], amount_column: str) -> float:
-    """The sum of the konta in the amount column (AUTO_COLUMN: class 5 Duguje, class 6 Potražuje,
-    others Saldo), rounded to 0,01; as the picker shows it."""
+def column_for(konto: str, amount_column: str) -> str:
+    """The amount column a konto counts (AUTO_COLUMN: class 5 Duguje, class 6 Potražuje, others Saldo)."""
+    if amount_column != AUTO_COLUMN:
+        return amount_column
+    k = konto.strip()
+    return "Duguje" if k.startswith("5") else "Potražuje" if k.startswith("6") else "Saldo"
+
+
+def konto_sum(accounts: list[TimAccount], konta: list[str], amount_column: str,
+              entries: dict[str, list[str]] | None = None,
+              cards: dict[str, list[tuple[str, dict]]] | None = None) -> float:
+    """The sum of the konta in the amount column, plus the analytic entries picked of the konta in
+    `entries` (from their stored cards, `cards`; a konto whose card isn't stored adds nothing),
+    rounded to 0,01; as the picker shows it."""
     wanted = set(konta)
     total = 0.0
     for a in accounts:
-        if a.konto not in wanted:
-            continue
-        column = amount_column
-        if column == AUTO_COLUMN:
-            k = a.konto.strip()
-            column = "Duguje" if k.startswith("5") else "Potražuje" if k.startswith("6") else "Saldo"
-        total += a.sums.get(column) or 0.0
+        if a.konto in wanted:
+            total += a.sums.get(column_for(a.konto, amount_column)) or 0.0
+    for konto, ids in (entries or {}).items():
+        picked = set(ids)
+        column = column_for(konto, amount_column)
+        total += sum(entry_amount(values, column) for eid, values in (cards or {}).get(konto, []) if eid in picked)
     return round(total, 2) + 0.0
 
 
@@ -782,25 +804,26 @@ def field_values(year: int, row: int, columns: list[str], accounts: list[TimAcco
     with session_scope() as session:
         cy = _company_year(session, year, row)
         stored = {
-            c.row: (list(c.konta), c.amount_column, c.absolute)
+            c.row: (list(c.konta), c.amount_column, c.absolute, dict(c.entries or {}))
             for c in session.scalars(select(Pb1KontoChoice).where(
                 Pb1KontoChoice.company_id == cy.company_id, Pb1KontoChoice.tab == CLASS_TAB,
                 Pb1KontoChoice.col == FIELD_COLUMN,
             ))
         }
+        cards = stored_cards(session, cy.id) if any(v[3] for v in stored.values()) else {}
     out: dict[int, float] = {}
     for line in table.rows:
         cell = line.cells.get(FIELD_COLUMN)
         if cell is None or not cell.amount or cell.formula:
             continue
-        absolute = False
+        absolute, entries = False, {}
         if line.row in stored:
-            konta, column, absolute = stored[line.row]
+            konta, column, absolute, entries = stored[line.row]
         else:
             konta, column, prefixes, _ = _line_defaults(table, line.row, sale_rows, columns, accounts)
             if not prefixes:
                 continue
-        total = konto_sum(accounts, konta, column)
+        total = konto_sum(accounts, konta, column, entries, cards)
         out[line.row] = abs(total) if absolute else total
     return out
 
@@ -819,14 +842,15 @@ def konto_choice(year: int, row: int, tab: str, cell_row: int, column: str, user
         cy, columns, accounts = _choice_context(session, year, row)
         stored = session.get(Pb1KontoChoice, (cy.company_id, tab, cell_row, column))
         stored_out = (
-            (list(stored.konta), stored.amount_column, stored.absolute, stored.updated_by, stored.updated_at)
+            (list(stored.konta), stored.amount_column, stored.absolute, dict(stored.entries or {}),
+             stored.updated_by, stored.updated_at)
             if stored else None
         )
     konta, amount_column, prefixes, group = _field_defaults(year, row, cell_row, columns, accounts, user)
     out = KontoChoiceOut(konta=konta, amount_column=amount_column, default=True, default_konta=konta,
                          default_column=amount_column, prefixes=prefixes, default_group=group)
     if stored_out:
-        out.konta, out.amount_column, out.absolute, out.updated_by, out.updated_at = stored_out
+        out.konta, out.amount_column, out.absolute, out.entries, out.updated_by, out.updated_at = stored_out
         out.default = False
     return out
 
@@ -855,15 +879,18 @@ def put_konto_choice(year: int, row: int, tab: str, cell_row: int, column: str, 
             cy, columns, _ = _choice_context(session, year, row)
             if choice.amount_column != AUTO_COLUMN and choice.amount_column not in columns:
                 raise TimError(422, f"Kolona „{choice.amount_column}” nije kolona iznosa sintetike.")
-            konta = list(dict.fromkeys(k.strip() for k in choice.konta if k.strip()))
+            # A konto with picked entries is summed by them only, never also as a whole.
+            entries = {k.strip(): list(dict.fromkeys(ids)) for k, ids in choice.entries.items() if k.strip() and ids}
+            konta = list(dict.fromkeys(k.strip() for k in choice.konta if k.strip() and k.strip() not in entries))
             stored = session.get(Pb1KontoChoice, (cy.company_id, tab, cell_row, column))
             if stored is None:
                 stored = Pb1KontoChoice(company_id=cy.company_id, tab=tab, row=cell_row, col=column)
                 session.add(stored)
             stored.konta, stored.amount_column, stored.absolute = konta, choice.amount_column, choice.absolute
+            stored.entries = entries
             stored.updated_by, stored.updated_at = username, datetime.now(timezone.utc)
-        logger.info("Konto choice of %s%d (row %d, %s) by '%s': %d konta, %s",
-                    column, cell_row, row, year, username, len(konta), choice.amount_column)
+        logger.info("Konto choice of %s%d (row %d, %s) by '%s': %d konta, entries of %d konta, %s",
+                    column, cell_row, row, year, username, len(konta), len(entries), choice.amount_column)
         return konto_choice(year, row, tab, cell_row, column, username)
     except TimError as exc:
         raise HTTPException(exc.status_code, str(exc)) from None
@@ -965,13 +992,69 @@ class TimAnalyticColumn(BaseModel):
     kind: str  # "iznos" / "datum" / "tekst" (TIM's types)
 
 
+class TimAnalyticGroup(BaseModel):
+    """An analytic of the konto (komitent, magacin, tekući račun …) as TIM groups the entries."""
+    key: str  # the rows' ANALYTIC_KEY value
+    kind: str  # TIM's "vrsta": komitent, magacin, tekuci racun; "" = without analytic
+    code: str
+    name: str
+    count: int
+
+
+ANALYTIC_KEY = "_analitika"  # in every row: the key of its analytic (user, 2026-12-14)
+ENTRY_KEY = "_id"  # in every row: the entry's id (entry_id), for picking single entries
+OPENING_ORDER = re.compile(r"PS\d", re.IGNORECASE)  # the opening order: its amounts are the PS columns
+
+
+def card_entries(data: dict) -> list[tuple[str, dict]]:
+    """The entries of a stored analytic card as (id, values). The id is made of the entry's own
+    values (Nalog, Dokument, Datum, Duguje, Potražuje; "#2" … for a repeat), so it stays the same
+    when the card is fetched again (user, 2026-12-14: entries picked in "Izbor iz konta")."""
+    seen: dict[str, int] = {}
+    out = []
+    for r in data.get("redovi") or []:
+        values = r.get("vrednosti") or {}
+        base = "|".join(str(values.get(n) if values.get(n) is not None else "") for n in
+                        ("Nalog", "Dokument", "Datum", "Duguje", "Potražuje"))
+        seen[base] = seen.get(base, 0) + 1
+        out.append((base if seen[base] == 1 else f"{base}#{seen[base]}", values))
+    return out
+
+
+def entry_amount(values: dict, column: str) -> float:
+    """What an entry adds to a column of the synthetic report: the opening order's (Nalog PS…)
+    Duguje / Potražuje to Duguje PS / Potražuje PS, the others' to Duguje / Potražuje; Saldo =
+    Duguje - Potražuje (checked 2026-12-14: the entries of every stored card add up to the
+    synthetic sums of their konto)."""
+    debit = values.get("Duguje")
+    credit = values.get("Potražuje")
+    debit = float(debit) if isinstance(debit, (int, float)) else 0.0
+    credit = float(credit) if isinstance(credit, (int, float)) else 0.0
+    opening = bool(OPENING_ORDER.match(str(values.get("Nalog") or "").strip()))
+    if column == "Saldo":
+        return debit - credit
+    return {
+        "Duguje": 0.0 if opening else debit,
+        "Potražuje": 0.0 if opening else credit,
+        "Duguje PS": debit if opening else 0.0,
+        "Potražuje PS": credit if opening else 0.0,
+    }.get(column, 0.0)
+
+
+def stored_cards(session, cy_id: int) -> dict[str, list[tuple[str, dict]]]:
+    """The company year's stored analytic cards: konto -> entries."""
+    return {c.konto: card_entries(c.data or {})
+            for c in session.scalars(select(TimKontoAnalytic).where(TimKontoAnalytic.company_year_id == cy_id))}
+
+
 class TimKontoAnalyticOut(BaseModel):
     konto: str
     fetched_at: datetime
     fetched_by: str
     columns: list[TimAnalyticColumn]
-    rows: list[dict[str, float | str | None]]  # every entry: column name -> value
+    rows: list[dict[str, float | str | None]]  # every entry: column name -> value (+ ANALYTIC_KEY)
     totals: dict[str, float | None]
+    analytics: list[TimAnalyticGroup] = []  # in TIM's order; empty when the konto has none
 
 
 def _check_konto(konto: str) -> str:
@@ -1001,28 +1084,40 @@ def _analytic_out(stored: TimKontoAnalytic) -> TimKontoAnalyticOut:
     columns = [TimAnalyticColumn(name=str(c.get("naziv") or ""), kind=str(c.get("tip") or "tekst"))
                for c in data.get("kolone") or [] if c.get("vidljiva", True)]
     names = [c.name for c in columns]
-    # The analytic of an entry (partner, asset …): its group under the konto, as TIM groups them.
+    # The analytic of an entry (komitent, magacin …): its nearest group under the konto, as TIM
+    # groups them; the page groups the entries by it and lets the user pick one (user, 2026-12-14).
     groups = {g.get("id"): g for g in data.get("grupe") or []}
 
-    def analytic_of(group_id) -> str | None:
+    def analytic_of(group_id):
         group = groups.get(group_id)
         while group is not None:
             if (group.get("vrsta") or "") != "konto":
-                return " ".join(x for x in (str(group.get("sifra") or ""), str(group.get("naziv") or "")) if x).strip() or None
+                return group
             group = groups.get(group.get("nadgrupa"))
         return None
 
-    rows = [
-        {"Analitika": analytic_of(r.get("grupa")), **{n: (r.get("vrednosti") or {}).get(n) for n in names}}
-        for r in data.get("redovi") or []
+    rows, counts, order = [], {}, []
+    ids = [eid for eid, _ in card_entries(data)]
+    for index, r in enumerate(data.get("redovi") or []):
+        group = analytic_of(r.get("grupa"))
+        key = str(group.get("id")) if group is not None else None
+        if key is not None and key not in counts:
+            counts[key] = 0
+            order.append(group)
+        if key is not None:
+            counts[key] += 1
+        rows.append({ANALYTIC_KEY: key, ENTRY_KEY: ids[index],
+                     **{n: (r.get("vrednosti") or {}).get(n) for n in names}})
+    analytics = [
+        TimAnalyticGroup(key=str(g.get("id")), kind=str(g.get("vrsta") or ""), code=str(g.get("sifra") or ""),
+                         name=str(g.get("naziv") or ""), count=counts[str(g.get("id"))])
+        for g in order
     ]
-    if any(r["Analitika"] for r in rows):
-        columns.insert(0, TimAnalyticColumn(name="Analitika", kind="tekst"))
-    else:
-        rows = [{k: v for k, v in r.items() if k != "Analitika"} for r in rows]
+    if not any(a.kind for a in analytics):
+        analytics = []  # entries without analytic only: nothing to group by
     totals = {k: _number(v) for k, v in (data.get("ukupno") or {}).items()}
     return TimKontoAnalyticOut(konto=stored.konto, fetched_at=stored.fetched_at, fetched_by=stored.fetched_by,
-                               columns=columns, rows=rows, totals=totals)
+                               columns=columns, rows=rows, totals=totals, analytics=analytics)
 
 
 def konto_analytic(year: int, row: int, konto: str) -> TimKontoAnalyticOut:
@@ -1064,4 +1159,72 @@ def post_konto_analytic(year: int, row: int, konto: str, username: str = Depends
         return fetch_konto_analytic(year, row, konto, username)
     except TimError as exc:
         logger.warning("Analytic card of konto %s (row %d, %s) by '%s' not fetched: %s", konto, row, year, username, exc)
+        raise HTTPException(exc.status_code, str(exc)) from None
+
+
+# --- a financial order (nalog), shown when the mouse is over it in the analytic card -------------
+# TIM's GET /firme/{id}/nalozi?nalog=<number>&godina=<year> (scope nalozi:citanje; routes_nalozi.py)
+# reads the order from TiM ERP at the moment of the request; `maks_starost` lets TIM answer from
+# its own cache of the same question (up to an hour). Nothing is stored here (user, 2026-12-14).
+
+NALOG_MAX_AGE = 3600  # s: TIM's limit
+NALOG_PATTERN = re.compile(r"[A-Za-zČĆŽŠĐčćžšđ]*\s*\d+")
+
+
+class TimOrderItem(BaseModel):
+    konto: str
+    analitika: str | None = None
+    analiticka_sifra: str | None = None
+    duguje: float = 0.0
+    potrazuje: float = 0.0
+
+
+class TimOrder(BaseModel):
+    nalog: str
+    vrsta: str | None = None
+    podvrsta: str | None = None
+    datum: str | None = None
+    dokument: str | None = None
+    opis: str | None = None
+    status: str | None = None
+    duguje: float = 0.0
+    potrazuje: float = 0.0
+    saldo: float = 0.0
+    veze: list[str] = []
+    kreirao: str | None = None
+    izmenio: str | None = None
+    stavke: list[TimOrderItem] = []
+
+
+class TimOrdersOut(BaseModel):
+    nalog: str
+    orders: list[TimOrder]
+    fetched_at: str | None = None
+
+
+def fetch_order(year: int, row: int, nalog: str) -> TimOrdersOut:
+    nalog = nalog.strip()
+    if not NALOG_PATTERN.fullmatch(nalog):
+        raise TimError(status.HTTP_422_UNPROCESSABLE_CONTENT, "Broj naloga: slova vrste i broj, npr. PIED00069.")
+    url, key = _connection()
+    with session_scope() as session:
+        cy = _company_year(session, year, row)
+        name, pib = cy.name, cy.company.pib
+        report = session.scalar(select(TimReport).where(TimReport.company_year_id == cy.id))
+        tim_company_id = report.tim_company_id if report is not None else None
+    if not tim_company_id:
+        tim_company_id = str(match_company(_call(url, key, "/firme").get("podaci") or [], name, pib).get("id"))
+    answer = _call(url, key, f"/firme/{tim_company_id}/nalozi",
+                   {"nalog": nalog, "godina": year, "maks_starost": NALOG_MAX_AGE}, timeout=REPORT_TIMEOUT)
+    orders = [TimOrder.model_validate(o) for o in answer.get("podaci") or []]
+    logger.debug("Order %s of row %d, %s: %d found (cached by TIM: %s)", nalog, row, year, len(orders), answer.get("iz_kesa"))
+    return TimOrdersOut(nalog=nalog, orders=orders, fetched_at=answer.get("preuzeto"))
+
+
+@router.get("/nalog/{nalog}")
+def get_order(year: int, row: int, nalog: str, username: str = Depends(require_user)) -> TimOrdersOut:
+    try:
+        return fetch_order(year, row, nalog)
+    except TimError as exc:
+        logger.warning("Order %s (row %d, %s) for '%s' not read: %s", nalog, row, year, username, exc)
         raise HTTPException(exc.status_code, str(exc)) from None

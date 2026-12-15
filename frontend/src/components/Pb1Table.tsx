@@ -256,11 +256,8 @@ export function FieldCell({
   // the line 59 formula (user, 2026-11-25); it is never negative (0 when Ostvareni <= Priznati,
   // user 2026-11-22). Elsewhere every negative number red. Computed from the value, so it follows
   // the recomputed formulas at once.
-  // A section's subtotal (shaded Roman-numeral rows, on a soft brand background, user 2026-11-25):
-  // above 0 red, below 0 green with its minus sign (the supervisor's rule).
-  const subtotal = Boolean(cell.subtotal);
   const number = typeof cell.value === "number" ? cell.value : 0;
-  const overrun = Boolean(column.overrun) && !subtotal && number > 0;
+  const overrun = Boolean(column.overrun) && number > 0;
   // Klasa 5 / Klasa 6 (user, 2026-11-25): expenses red, revenue green, without a sign; the
   // Saldo (Klasa 6 - 5) by its sign: a profit green, a loss red with its minus.
   const green =
@@ -268,17 +265,13 @@ export function FieldCell({
       ? number > 0
       : cell.tone
         ? cell.tone === "income"
-        : subtotal
-          ? number < 0
-          : overrun && Boolean(cell.minus);
+        : overrun && Boolean(cell.minus);
   const red =
     cell.tone === "balance"
       ? number < 0
       : cell.tone
         ? cell.tone === "expense"
-        : subtotal
-          ? number > 0
-          : (overrun && !green) || shown.red;
+        : (overrun && !green) || shown.red;
   const canEdit = Boolean(cell.editable);
   // Numbers written as text (konto lists such as "57, 58"): no words.
   const numericText = !isNumber && text.trim() !== "" && !LETTER.test(text);
@@ -318,12 +311,11 @@ export function FieldCell({
         cell.bold && "font-semibold",
         red && "text-destructive",
         green && "text-success",
-        subtotal && "bg-brand/15",
         // Klasa 5 / 6 with a simulation's additions (user, 2026-12-13): golden, like its banner.
         cell.simulated && "bg-brand-accent/25 ring-brand-accent font-semibold ring-2 ring-inset",
         // A fixed, computed value (formula; not editable) on all three tabs: hatched grey (user,
-        // 2026-11-25). Not the subtotals (own background) nor the head cells with a sheet fill.
-        cell.formula && !subtotal && !cell.fill && "bg-locked",
+        // 2026-11-25). Not the head cells with a sheet fill.
+        cell.formula && !cell.fill && "bg-locked",
         cell.fill && FILL,
         canEdit && "focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] focus-visible:ring-inset",
         // Clickable (opens the editor): pointing hand, as everything clickable in the app.

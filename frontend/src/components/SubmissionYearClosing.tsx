@@ -1144,7 +1144,7 @@ function OrderDraft({
     order === null
       ? "Provera da li nalog već postoji u TiM ERP-u…"
       : data.source !== "order"
-        ? "Najpre napravite nalog ZAT_KL_56 (korak 2): ovaj nalog se pravi iz njega."
+        ? "Najpre napravite nalog ZAT_KL_56 (korak „Zatvaranje klasa 5 i 6“): ovaj nalog se pravi iz njega."
         : items.length === 0
           ? "Nalog nema stavki: na klasi 7 nema salda za zatvaranje."
           : !documentOk || !dateOk

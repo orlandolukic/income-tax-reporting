@@ -45,6 +45,7 @@ from app.models import (
     GfiColumn,
     Office,
     Pb1CompanyEdit,
+    Pb1Gpdg,
     Pb1ReportEvent,
     Pb1ReportState,
     Pb1Link,
@@ -70,7 +71,7 @@ ZERO = Decimal(0)
 # otherwise, so a table added later can't be forgotten by the Migracija (user's rule: a new
 # year is built the way the current state is, and deleting it leaves nothing behind).
 YEAR_TABLES: dict[str, str] = {
-    "reporting_year": "construct: the new year | delete: removed",
+    "reporting_year": "construct: the new year (its average wage not carried: official, per year) | delete: removed",
     "source_file": "construct: a 'constructed' gfi and pb1 source (based_on_year) | delete: removed",
     "gfi_column": "construct: copied from the source year | delete: removed (cascade)",
     "source_cell": "construct: each company's source cells copied, statuses holding a number set to 0 (_copy_company) | delete: removed (cascade)",
@@ -86,6 +87,7 @@ YEAR_TABLES: dict[str, str] = {
     "pb1_report_state": "construct: not carried (a new year starts with the preliminary report) | delete: removed",
     "pb1_report_event": "construct: not carried (history of the source year's reports) | delete: removed",
     "pb1_simulation": "construct: not carried (a simulation belongs to its year's report) | delete: removed (cascade with company_year)",
+    "pb1_gpdg": "construct: not carried (the person's income of that year) | delete: removed (cascade with company_year)",
     "tim_report": "construct: not carried (each year's books are fetched from TIM for that year) | delete: removed (cascade with company_year)",
     "tim_konto_analytic": "construct: not carried (each year's konto cards are fetched from TIM for that year) | delete: removed (cascade with company_year)",
 }
@@ -565,6 +567,7 @@ def _blocked_reason(session: Session, company_year: CompanyYear) -> str | None:
     checks = (
         (Pb1CompanyEdit, "ima PB-1 iznose"),
         (Pb1ReportState, "ima korake izveštaja"),
+        (Pb1Gpdg, "ima podatke za godišnji porez na dohodak građana"),
         (Pb1ReportEvent, "ima istoriju izveštaja"),
         (Pb1Link, "vezana je za PB-1 obrazac"),
         (ChangeLog, "ima istoriju izmena"),

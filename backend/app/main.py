@@ -13,6 +13,7 @@ from app.auth import router as auth_router  # noqa: E402
 from app.companies import router as companies_router  # noqa: E402
 from app.db import database_enabled, describe_database  # noqa: E402
 from app.global_settings import router as global_settings_router  # noqa: E402
+from app.gpdg import router as gpdg_router  # noqa: E402
 from app.logging_config import get_logger, setup_logging  # noqa: E402
 from app.pb1 import router as pb1_router  # noqa: E402
 from app.migration import check_table_policies, router as migration_router  # noqa: E402
@@ -65,6 +66,7 @@ app.include_router(tim_settings_router)
 app.include_router(tim_router)
 app.include_router(tim_closing_router)
 app.include_router(year_closing_router)
+app.include_router(gpdg_router)
 app.include_router(company_info_router)
 
 

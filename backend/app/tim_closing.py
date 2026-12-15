@@ -188,7 +188,7 @@ def delete_closing(year: int, row: int, user: str) -> TimClosingDeleteOut:
     if year_order is not None:
         raise TimError(status.HTTP_409_CONFLICT,
                        f"Nalog {ORDER_DOCUMENT} ne može da se obriše dok postoji nalog {YEAR_DOCUMENT} "
-                       f"({year_order.nalog}, korak 3): najpre obrišite njega.")
+                       f"({year_order.nalog}, korak „Zatvaranje tekuće godine“): najpre obrišite njega.")
     answer = _call(url, key, f"/firme/{company}/zatvaranje-klasa-5-6", {"godina": year},
                    timeout=REPORT_TIMEOUT, method="DELETE")
     deleted = [str(n) for n in (answer.get("podaci") or {}).get("obrisano") or []]

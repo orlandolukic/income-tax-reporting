@@ -16,11 +16,12 @@ rule of the PDP tab is carried over (user: "very little differs"):
   (line 2 plus the line 51 lines without line 1, every sign inverted).
 - Colours from the sign in line 51: a "+" line's overrun red, a "-" line's green; line 2 green
   (as PDP line 3: "+" in the loss formula only).
-- Section subtotals in the Roman-numeral headings with a line of that formula (I, II, III, IV,
-  VII), signed.
+- Lines 55 / 56 (capital gains / losses) = lines 3 / 4 (sale of property), Ostvareni iznosi,
+  computed (user, 2026-12-15; as PDP lines 63 / 64 = 4 / 5).
 - Limits: Priznati = rate x Klasa 6 in lines 23 (5 %), 25 culture (5 %), 26 membership fees
   (0,1 %), 27 entertainment (0,5 %); line 24 (humanitarian aid in an emergency) has none (user).
-- Porez (10%) (income tax; PDP 15 %) and Mesecna akontacija = porez / months.
+- Porez (10%) (income tax; PDP 15 %) on line 61; Mesecna akontacija = 10 % of line 54 / months:
+  the regular business profit only, without capital gains (user, 2026-12-15).
 - Tabs 2 and 3 are the PDP tabs; their references into Poreski bilans are moved to the matching
   PB2 lines (e.g. entertainment PDP line 25 -> PB2 line 27), and their texts name the income tax
   at 10 % ("Porez na dohodak za godinu (10%x8)", user 2026-11-25).
@@ -84,22 +85,6 @@ def _signed(signs: dict[int, int]) -> str:
     return "=" + "".join(f"{'+' if s > 0 else '-'}E{LINE_ROWS[n]}" for n, s in sorted(signs.items()))
 
 
-def _subtotals() -> dict[int, dict[int, int]]:
-    """Roman-numeral heading row -> its lines of line 51 with their signs (only headings that
-    have some; "A." and "B" are not Roman numerals)."""
-    out: dict[int, dict[int, int]] = {}
-    heading = None
-    for index, (kind, number, text) in enumerate(PPDG_LINES):
-        if kind == "section":
-            heading = FIRST_ROW + index if re.match(r"^[IVX]+ ", text) else None
-        elif heading is not None and number in BASE_SIGNS:
-            out.setdefault(heading, {})[number] = BASE_SIGNS[number]
-    return out
-
-
-SUBTOTALS = _subtotals()
-
-
 # PDP row -> PB2 row for the references of tabs 2 and 3 into Poreski bilans (the matching lines).
 _PDP_TO_PPDG_ROW = {
     14: LINE_ROWS[7],  # Troskovi koji nisu dokumentovani (PDP 6 -> PB2 7)
@@ -108,6 +93,7 @@ _PDP_TO_PPDG_ROW = {
     33: LINE_ROWS[27],  # Reprezentacija (PDP 25 -> PB2 27)
     37: LINE_ROWS[30],  # Porezi ... koji nisu placeni (PDP 29 -> PB2 30)
     76: LINE_ROWS[53],  # Gubitak iz prethodnih godina (PDP 61 -> PB2 53)
+    84: LINE_ROWS[60],  # Ostatak kapitalnog dobitka (PDP 68 -> PB2 60)
     **{r: r + SUMMARY_SHIFT for r in (85, 86, 87, 88)},
 }
 _REF = re.compile(r"'Poreski bilans'!([A-Z]+)(\d+)")
@@ -132,13 +118,13 @@ def _formulas() -> dict[str, dict[str, str]]:
     balance[f"D{line[SUM_LINE]}"] = _signed(BASE_SIGNS).replace(f"+E{line[1]}", f"+D{line[1]}-D{line[2]}", 1)
     balance[f"D{line[LOSS_LINE]}"] = f"=IF(D{line[SUM_LINE]}<0,-D{line[SUM_LINE]},0)"
     balance[f"D{line[54]}"] = f"=IF(D{line[51]}-D{line[53]}>0,D{line[51]}-D{line[53]},0)"
+    balance[f"D{line[55]}"] = f"=D{line[3]}"  # user, 2026-12-15
+    balance[f"D{line[56]}"] = f"=D{line[4]}"
     balance[f"D{line[57]}"] = f"=IF(D{line[55]}-D{line[56]}>0,D{line[55]}-D{line[56]},0)"
     balance[f"D{line[58]}"] = f"=IF(D{line[56]}-D{line[55]}>0,D{line[56]}-D{line[55]},0)"
     balance[f"D{line[60]}"] = f"=IF(D{line[57]}-D{line[59]}>0,D{line[57]}-D{line[59]},0)"
     balance[BASE] = f"=IF(D{line[54]}+D{line[60]}>0,D{line[54]}+D{line[60]},0)"
     balance[f"E{LINE_ROWS[ZERO_LINE]}"] = "=0"
-    for heading, signs in SUBTOTALS.items():
-        balance[f"E{heading}"] = _signed(signs)
     for number, rate in LIMITS.items():
         balance[f"C{LINE_ROWS[number]}"] = f"=D3*{rate}"
     # Line 1 Dobitak / line 2 Gubitak poslovne godine from Klasa 5 (C3) and Klasa 6 (D3), in
@@ -148,11 +134,12 @@ def _formulas() -> dict[str, dict[str, str]]:
         balance[f"{column}{profit}"] = "=IF(D3>C3,D3-C3,0)"
         balance[f"{column}{loss}"] = "=IF(C3>D3,C3-D3,0)"
     balance[TAX] = f"=IF({BASE}>0,{BASE}*{TAX_RATE},0)"
-    balance[ADVANCE] = f"={TAX}/D1"
+    balance[ADVANCE] = f"=D{line[54]}*{TAX_RATE}/D1"
     out = {DEFAULT_TAB: balance}
     for tab, formulas in FORMULAS.items():
         if tab != DEFAULT_TAB:
-            out[tab] = {address: _moved(formula) for address, formula in formulas.items()}
+            # The rate in the advance of tabs 2 and 3 (tax on capital gains): 10 %, not 15 %.
+            out[tab] = {address: _moved(formula).replace("0.15*", f"{TAX_RATE}*") for address, formula in formulas.items()}
     # The income tax of tabs 2 and 3 stays typed in, editable as in PDP (user, 2026-11-25: only
     # its texts say 10 %; a computed tax there was tried and taken back the same day).
     return out
@@ -187,8 +174,6 @@ def _sheet(pdp: Pb1Sheet) -> Pb1Sheet:
                     value=None, number_format=amount_format if amount else "General", bold=False, amount=amount,
                     hidden=(key in "CE" and number in ONLY_ACTUAL_LINES) or (key == "G" and number == 54),
                 )
-            elif key == "E" and row in SUBTOTALS:
-                cells[key] = Pb1Cell(value=None, number_format=amount_format, bold=False, amount=True)
             else:
                 cells[key] = gone
                 dropped.add((row, key))
@@ -204,7 +189,6 @@ def _sheet(pdp: Pb1Sheet) -> Pb1Sheet:
         dropped |= {(r + SUMMARY_SHIFT, k) for (row, k) in pdp.dropped if row == r}
     spec = replace(
         pdp.spec,
-        section_shown=frozenset((r, "E") for r in SUBTOTALS),
         section_hidden=frozenset(), dropped_cells=frozenset(), dropped_rows=(), amount_fixes=(), head_result=None,
         hidden_cells=frozenset(), closing_lines=CLOSING_LINES,
         blank_zero_cells=frozenset({(LINE_ROWS[LOSS_LINE], "D")}),
@@ -267,7 +251,6 @@ class FormVariant:
     loss_rules: dict[tuple[str, str], tuple[str, str]]
     base: tuple[str, str]  # the tax base (Poreska osnovica)
     green_rows: frozenset[int]  # Prekoracenje rows whose overrun is green
-    subtotal_rows: frozenset[int]  # section headings with a subtotal in Prekoracenje
     verified: bool  # its formulas are checked against a workbook's stored results
 
 
@@ -276,5 +259,5 @@ def ppdg_variant(pdp_loss_rules: dict[tuple[str, str], tuple[str, str]]) -> Form
     loss_rules[(DEFAULT_TAB, TAX)] = (DEFAULT_TAB, BASE)
     return FormVariant(
         key=PPDG, formulas=PPDG_FORMULAS, loss_rules=loss_rules, base=(DEFAULT_TAB, BASE),
-        green_rows=GREEN_ROWS, subtotal_rows=frozenset(SUBTOTALS), verified=False,
+        green_rows=GREEN_ROWS, verified=False,
     )

@@ -231,7 +231,7 @@ GREEN_OVERRUN_ROWS = MINUS_OVERRUN_ROWS | {9}
 # overruns (2026-11-25).
 FORMULAS["poreski-bilans"]["D75"] = "=IF(D74<0,-D74,0)"
 # The rest of the form in Ostvareni iznosi (user, 2026-12-13): line 61 (D76) is typed in, line 62
-# Ostatak dobiti = 59 - 61 when positive; capital gains 63, 64, 67 typed in, 65 = 63 - 64 and
+# Ostatak dobiti = 59 - 61 when positive; capital gains: 67 typed in (63, 64: below), 65 = 63 - 64 and
 # 66 = 64 - 63 when positive, 68 = 65 - 67 when positive. The tax base is line 69 (row 86):
 # Poreska osnovica = 62 + 68 when positive, never negative (Porez 15% and Mesecna akontacija
 # follow it); was the signed sum of the overruns (2026-11-25), now line 59.
@@ -242,22 +242,24 @@ FORMULAS["poreski-bilans"].update({
     "D84": "=IF(D81-D83>0,D81-D83,0)",
     "C86": "=IF(D77+D84>0,D77+D84,0)",
 })
+# Lines 63 and 64 (capital gains / losses) take the amounts of lines 4 and 5 (gains / losses from
+# the sale of property), Ostvareni iznosi (user, 2026-12-15); computed, not typed in any more.
+FORMULAS["poreski-bilans"].update({"D79": "=D11", "D80": "=D12"})
+# Mesecna akontacija is based on the regular business profit only (line 62, D77), never on capital
+# gains (line 68, D84), while Porez 15% is due on both (line 69; user, 2026-12-15): with a business
+# loss and a capital gain the tax is due and the advance is 0. Was C87 / D1.
+FORMULAS["poreski-bilans"]["C88"] = "=D77*0.15/D1"
+# Tabs 2 and 3 compute their advance from their own typed tax: the tax on capital gains is taken
+# out of it (never below 0). The previous year (Uporedo D20) has no capital gains data: unchanged.
+_CAPITAL_GAINS_TAX = "0.15*'Poreski bilans'!D84"
+for _tab, _address, _tax in (("uporedo", "C20", "C15"), ("preliminarni", "C21", "C16")):
+    FORMULAS[_tab][_address] = (
+        f"=IF({_tax}-{_CAPITAL_GAINS_TAX}>0,{_tax}-{_CAPITAL_GAINS_TAX},0)/'Poreski bilans'!D1"
+    )
 # Preliminarni rezultat takes line 61 from where it is entered now (Ostvareni iznosi).
 FORMULAS["preliminarni"]["G13"] = "='Poreski bilans'!D76"
-# Subtotals (user, 2026-11-25): every section heading with a Roman numeral (the shaded rows I-IX)
-# that has at least one line of the line 59 formula shows, in its Prekoracenje, the signed sum of
-# those lines' overruns ("-" lines subtract). Rows of the headings, in order, with the row that
-# ends the last section (78: B. Kapitalni dobici i gubici).
-_ROMAN_HEADINGS = (6, 10, 13, 46, 61, 66, 69, 71, 73, 78)
-SECTION_SUBTOTALS: dict[int, tuple[int, ...]] = {
-    heading: lines
-    for heading, end in zip(_ROMAN_HEADINGS, _ROMAN_HEADINGS[1:])
-    if (lines := tuple(r for r in BASE_OVERRUN_ROWS if heading < r < end))
-}
-for _heading, _lines in SECTION_SUBTOTALS.items():
-    FORMULAS["poreski-bilans"][f"E{_heading}"] = "=" + "".join(
-        f"{'-' if r in MINUS_OVERRUN_ROWS else '+'}E{r}" for r in _lines
-    )
+# The section headings (shaded Roman-numeral rows) compute nothing in Prekoracenje (user,
+# 2026-12-15; they showed the signed subtotal of their lines' overruns since 2026-11-25).
 
 # Line 1 Dobitak (row 7) and line 3 Gubitak (row 9) come from Klasa 5 (C3) and Klasa 6 (D3)
 # (user, 2026-12-13): Klasa 6 - Klasa 5 when positive goes into line 1, Klasa 5 - Klasa 6 when
@@ -280,12 +282,12 @@ for _address in PRIZNATI_WITHOUT_FORMULA:
     FORMULAS["poreski-bilans"].pop(_address, None)
 
 ADDED_FORMULAS: dict[str, frozenset[str]] = {
-    "uporedo": frozenset({"E10", "E11", "E14", "E17", "E18", "E21", "E22", "E25"}),
+    "uporedo": frozenset({"E10", "E11", "E14", "E17", "E18", "E21", "E22", "E25", "C20"}),
     "poreski-bilans": frozenset({
-        *(f"E{r}" for r in (*OVERRUN_ROWS, *ZERO_OVERRUN_ROWS, *SECTION_SUBTOTALS)), "C86", "D7", "C9", "D9",
-        "D74", "D75", "D77", "D81", "D82", "D84",
+        *(f"E{r}" for r in (*OVERRUN_ROWS, *ZERO_OVERRUN_ROWS)), "C86", "D7", "C9", "D9",
+        "D74", "D75", "D77", "D79", "D80", "D81", "D82", "D84", "C88",
     }),
-    "preliminarni": frozenset({"G13"}),
+    "preliminarni": frozenset({"G13", "C21"}),
 }
 
 

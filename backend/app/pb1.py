@@ -45,8 +45,8 @@ from app.auth import require_user
 from app.gfi_store import Edits, GfiStore, get_gfi_store
 from app.gfi_table import SourceTable
 from app.logging_config import get_logger
-from app.pb1_ppdg import PPDG, FormVariant, ppdg_variant, ppdg_workbook
-from app.pb1_formulas import FORMULAS, GREEN_OVERRUN_ROWS, SECTION_SUBTOTALS, Calculator, result_value, split_address, unverified_formulas, verify_formulas
+from app.pb1_ppdg import FormVariant, LINE_ROWS, PPDG, ppdg_variant, ppdg_workbook
+from app.pb1_formulas import FORMULAS, GREEN_OVERRUN_ROWS, Calculator, result_value, split_address, unverified_formulas, verify_formulas
 from app.pb1_pdf import build_pb1_pdf
 from app.pb1_workbook import (
     DEFAULT_TAB,
@@ -101,10 +101,7 @@ class Pb1CellOut(BaseModel):
     red: bool = False  # shown red although positive (an overrun in Prekoracenje)
     # Prekoracenje of a line with "-" in the line 59 formula: an overrun shown green, not red.
     minus: bool = False
-    # Signed subtotal of a section's overruns (Prekoracenje of a Roman-numeral heading): > 0 red,
-    # < 0 green with its minus; bold on a soft background of its own (user, 2026-11-25).
-    subtotal: bool = False
-    green: bool = False  # shown green (such an overrun > 0, a negative subtotal; for the PDF)
+    green: bool = False  # shown green (such an overrun > 0; for the PDF)
     # Klasa 5 / Klasa 6 with a simulation's additional expenses / incomes (not stored).
     simulated: bool = False
     # A unit written after the value (user, 2026-12-13: lines 59-62 as "XX.XXX,XX RSD").
@@ -567,7 +564,7 @@ LOSS_BANNER_BASE = ("poreski-bilans", "C86")
 # The two forms (company_year.form_type): PDP, the workbook's, and PPDG-1S (app/pb1_ppdg.py).
 PDP_VARIANT = FormVariant(
     key="pdp", formulas=FORMULAS, loss_rules=LOSS_RULES, base=LOSS_BANNER_BASE,
-    green_rows=frozenset(GREEN_OVERRUN_ROWS), subtotal_rows=frozenset(SECTION_SUBTOTALS), verified=True,
+    green_rows=frozenset(GREEN_OVERRUN_ROWS), verified=True,
 )
 PPDG_VARIANT = ppdg_variant(LOSS_RULES)
 
@@ -660,6 +657,11 @@ def _computed_values(form: Pb1Form, calc: Calculator) -> list[Pb1ComputedCell]:
     }
     computed = []
     for row, column in sorted(cells):
+        # A cell not shown in the form (e.g. the Prekoracenje of capital gains, user 2026-12-13) stays
+        # empty on the page: its value is not sent.
+        shown_cell = form.sheet.rows.get(row, {}).get(column)
+        if shown_cell is not None and shown_cell.hidden:
+            continue
         value = calc_value(calc, form.tab, column, row)
         # The same "shown empty" rule as when the form is loaded (it was missing here: after a change
         # line 59 showed its negative result next to line 60; user, 2026-12-14).
@@ -732,13 +734,11 @@ def build_pb1_table(form: Pb1Form, simulation: Pb1Simulation | None = None) -> P
             is_overrun = key == sheet.spec.overrun_column and row_number > sheet.head_end
             minus = is_overrun and form.tab == "poreski-bilans" and row_number in calc.variant.green_rows
             positive = is_overrun and _is_number(value) and float(value) > 0
-            subtotal = is_overrun and form.tab == "poreski-bilans" and row_number in calc.variant.subtotal_rows
             out[key] = Pb1CellOut(
                 value=value,
                 format=_shown_format(cell),
                 # Numbers in normal weight where the tab says so (Poreski bilans); texts keep bold.
-                # A section subtotal is bold, to stand apart from the lines (user, 2026-11-25).
-                bold=subtotal or (
+                bold=(
                     cell.bold
                     and not (sheet.spec.plain_numbers and (cell.amount or _is_number(value)))
                     and (row_number, key) not in sheet.spec.plain_cells
@@ -754,8 +754,7 @@ def build_pb1_table(form: Pb1Form, simulation: Pb1Simulation | None = None) -> P
                 formula=formula,
                 red=positive and not minus,
                 minus=minus,
-                subtotal=subtotal,
-                green=(positive and minus) or (subtotal and _is_number(value) and float(value) < 0),
+                green=positive and minus,
                 simulated=(form.tab, f"{key}{row_number}") in simulated,
                 blank=formula and _blank(sheet.spec, row_number, key, calc_value(calc, form.tab, key, row_number)),
             )
@@ -911,7 +910,7 @@ def save_pb1_cell(
         if _is_number(original):
             original = str(int(original)) if float(original).is_integer() else str(original)
     if kind == "months":
-        # Monthly advance = tax / months in business: whole months of one year (empty = default).
+        # Monthly advance = tax on business profit / months in business: whole months of one year (empty = default).
         if value is not None and (isinstance(value, str) or not float(value).is_integer() or int(value) not in MONTHS_RANGE):
             raise Pb1EditError(status.HTTP_422_UNPROCESSABLE_CONTENT, "Broj meseci poslovanja mora biti ceo broj od 1 do 12.")
         value = int(value) if value is not None else original
@@ -1037,6 +1036,14 @@ class Pb1OverviewFigure(BaseModel):
     final: float | None = None
 
 
+class Pb1AdvancePart(BaseModel):
+    key: str  # business (regular business profit), capital (capital gain)
+    line: int  # its line number on the form
+    amount: float
+    tax: float
+    advance: float  # 0 for a capital gain: it never enters the advance
+
+
 class Pb1OverviewOut(BaseModel):
     year: int
     row: int
@@ -1045,6 +1052,9 @@ class Pb1OverviewOut(BaseModel):
     form_label: str  # "PB-1" / "PPDG-1S"
     tax_rate: float  # 0.15 / 0.10
     figures: list[Pb1OverviewFigure]
+    # How the tax and the next year's advance are made up, in the report shown (the final one once
+    # created, else the preliminary one; user, 2026-12-15).
+    advance_parts: list[Pb1AdvancePart] = []
     loss_preliminary: bool = False  # tax loss: tax and advance are 0
     loss_final: bool = False
     preliminary_done: bool
@@ -1052,6 +1062,8 @@ class Pb1OverviewOut(BaseModel):
     final_created: bool
     final_done: bool
     submitted_at: datetime | None = None
+    gpdg_done: bool = False  # PPDG-1S only: step "GPDG" finished (app/gpdg.py; user, 2026-12-15)
+    tax_total_done: bool = False  # PPDG-1S only: step "Ukupna obaveza za porez" finished
     overview_done: bool = False  # step 1 "Pregled" reviewed ("Sledeći korak" from it; user, 2026-12-14)
 
 
@@ -1082,6 +1094,26 @@ def _report_figures(form: Pb1Form) -> tuple[list[tuple[str, str, float]], bool]:
     return figures, _loss(calc) is not None
 
 
+def _advance_parts(form: Pb1Form) -> list[Pb1AdvancePart]:
+    """The two parts of the tax base: the regular business profit (PDP line 62, PPDG-1S line 54),
+    whose tax is also the base of the monthly advance, and the capital gain (68 / 60), taxed once."""
+    calc = _calculator(form, _all_edits(form))
+    ppdg = form.pb1.variant == PPDG
+    rate = 0.10 if ppdg else 0.15
+    lines = (("business", 54, LINE_ROWS[54]), ("capital", 60, LINE_ROWS[60])) if ppdg else (
+        ("business", 62, 77), ("capital", 68, 84))
+    column, base_row = split_address(calc.variant.base[1])
+    advance = calc_value(calc, DEFAULT_TAB, column, base_row + 2) or 0.0
+    parts = []
+    for key, line, cell_row in lines:
+        amount = calc_value(calc, DEFAULT_TAB, "D", cell_row) or 0.0
+        parts.append(Pb1AdvancePart(
+            key=key, line=line, amount=round(amount, 2) + 0.0, tax=round(amount * rate, 2) + 0.0,
+            advance=round(advance, 2) + 0.0 if key == "business" else 0.0,
+        ))
+    return parts
+
+
 def submission_overview(year: int, row: int, user: str) -> Pb1OverviewOut:
     """Step 1 of the submission: the figures of the preliminary and (once made) the final report.
     Nothing is stored. Raises Pb1EditError."""
@@ -1090,10 +1122,13 @@ def submission_overview(year: int, row: int, user: str) -> Pb1OverviewOut:
     prelim_figures, prelim_loss = _report_figures(prelim)
     final_figures: dict[str, float] = {}
     final_loss = False
+    shown = prelim
     if state.final_created:
-        figures, final_loss = _report_figures(load_pb1_form(year, row, DEFAULT_TAB, user, report=FINAL))
+        shown = load_pb1_form(year, row, DEFAULT_TAB, user, report=FINAL)
+        figures, final_loss = _report_figures(shown)
         final_figures = {key: value for key, _, value in figures}
     ppdg = prelim.pb1.variant == PPDG
+    gpdg_done, tax_total_done = _gpdg_done(year, row) if ppdg else (False, False)
     return Pb1OverviewOut(
         year=year, row=row, company=prelim.company.name, pib=prelim.company.pib or None,
         form_label="PPDG-1S" if ppdg else "PB-1", tax_rate=0.10 if ppdg else 0.15,
@@ -1101,11 +1136,40 @@ def submission_overview(year: int, row: int, user: str) -> Pb1OverviewOut:
             Pb1OverviewFigure(key=key, label=label, preliminary=value, final=final_figures.get(key))
             for key, label, value in prelim_figures
         ],
+        advance_parts=_advance_parts(shown),
         loss_preliminary=prelim_loss, loss_final=final_loss,
         preliminary_done=state.preliminary_done, gfi_done=state.gfi_done, final_created=state.final_created,
         final_done=state.final_done, submitted_at=state.submitted_at,
-        overview_done=_overview_done(year, row),
+        overview_done=_overview_done(year, row), gpdg_done=gpdg_done,
+        tax_total_done=tax_total_done,
     )
+
+
+def report_tax(year: int, row: int, user: str) -> tuple[str, float, float]:
+    """The report the submission uses (the final one once made, else the preliminary one), its tax
+    base and its tax. Raises Pb1EditError."""
+    form = load_pb1_form(year, row, DEFAULT_TAB, user, report=PRELIMINARY)
+    if form.state.final_created:
+        form = load_pb1_form(year, row, DEFAULT_TAB, user, report=FINAL)
+    calc = _calculator(form, _all_edits(form))
+    column, base_row = split_address(calc.variant.base[1])
+    base, tax = (calc_value(calc, DEFAULT_TAB, column, r) or 0.0 for r in (base_row, base_row + 1))
+    return form.report, round(base, 2) + 0.0, round(tax, 2) + 0.0
+
+
+def _gpdg_done(year: int, row: int) -> tuple[bool, bool]:
+    """Whether the steps "GPDG" and "Ukupna obaveza za porez" are finished."""
+    from app.db import session_scope  # noqa: PLC0415
+    from app.models import CompanyYear, Pb1Gpdg  # noqa: PLC0415
+    from sqlalchemy import select  # noqa: PLC0415
+
+    with session_scope() as session:
+        done = session.execute(
+            select(Pb1Gpdg.done_at, Pb1Gpdg.total_done_at)
+            .join(CompanyYear, CompanyYear.id == Pb1Gpdg.company_year_id)
+            .where(CompanyYear.year == year, CompanyYear.source_row == row)
+        ).first()
+    return (done[0] is not None, done[1] is not None) if done else (False, False)
 
 
 def _overview_done(year: int, row: int) -> bool:
@@ -1352,7 +1416,7 @@ def get_pb1_pdf(
             raise HTTPException(exc.status_code, str(exc)) from None
     company = tables[0].company
     try:
-        pdf = build_pb1_pdf(tables, company.name, company.pib, year, tables[0].report)
+        pdf = build_pb1_pdf(tables, company.name, company.pib, year, tables[0].report, ppdg=form.pb1.variant == PPDG)
     except Exception:
         logger.exception("Failed to build the PB-1 PDF for row %d (%s)", row, year)
         raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "PDF nije mogao da se napravi.") from None

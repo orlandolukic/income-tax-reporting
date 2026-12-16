@@ -23,7 +23,6 @@ from dataclasses import dataclass, field, replace
 
 
 from app.logging_config import get_logger
-from app.pb1_formulas import SECTION_SUBTOTALS
 from app.pb1_official import OFFICIAL_LINES
 from app.pb1_texts import correct_text
 
@@ -81,7 +80,7 @@ class Pb1TabSpec:
     head_rows: int = 0
     # Head cell with the company name written in the file; shown as the company's name.
     company_name_cell: tuple[int, str] | None = None
-    # Head cell with the company's number of months in business (Mesecna akontacija = porez /
+    # Head cell with the company's number of months in business (Mesecna akontacija = porez on business profit /
     # months). Each company has its own, the file's value (12) being every company's default.
     months_cell: tuple[int, str] | None = None
     # Label written in the empty cell left of months_cell (the sheet has none there).
@@ -105,8 +104,6 @@ class Pb1TabSpec:
     # but are not shown in their row (Pb1Cell.hidden).
     section_rows_empty: bool = False
     section_hidden: frozenset[tuple[int, str]] = frozenset()
-    # Section cells that stay and are shown, as (row, column): e.g. a computed subtotal.
-    section_shown: frozenset[tuple[int, str]] = frozenset()
     # An extra head row below the last one (label, the address whose value it shows, the label's
     # column, the value's column, the value's fill); the label with the fill of the label row
     # above; read-only.
@@ -154,7 +151,7 @@ PB1_TABS: tuple[Pb1TabSpec, ...] = (
         summary_label="B Poreska osnovica",
         # Rows 1-3: "PB 1 <year>", company name with "Klasa 5 | Klasa 6", and the class totals.
         head_rows=3, company_name_cell=(2, "B"),
-        months_cell=(1, "D"),  # 12: months in business (Mesecna akontacija = porez / months)
+        months_cell=(1, "D"),  # 12: months in business (Mesecna akontacija = porez on business profit / months)
         months_label="Meseci poslovanja",
         comment_column="F", head_columns=("A", "B", "C", "D", "E", "F"),
         # E and F of rows 1-3 are not part of the form (user, 2026-11-15): E1 and its double F1
@@ -193,9 +190,6 @@ PB1_TABS: tuple[Pb1TabSpec, ...] = (
         # Oporeziva dobit C74) is not shown in its row; it is shown as a fourth head row, under
         # Klasa 5 / Klasa 6 (user, 2026-11-16).
         section_hidden=frozenset({(5, "C")}),
-        # The Prekoracenje subtotal of the Roman-numeral sections (user, 2026-11-25; computed,
-        # SECTION_SUBTOTALS in app/pb1_formulas.py).
-        section_shown=frozenset((r, "E") for r in SECTION_SUBTOTALS),
         head_result=None,  # Saldo (Klasa 6 - 5) dropped (user, 2026-11-25): it is the Knjigovodstveni rezultat tile
         # Klasa 5 (expenses) red, Klasa 6 (revenue) green, without a sign (user, 2026-11-25).
         cell_tones=(((3, "C"), "expense"), ((3, "D"), "income")),
@@ -638,7 +632,7 @@ def _drop_cells(spec: Pb1TabSpec, rows: dict[int, dict[str, Pb1Cell]], head_end:
             section = description is not None and description.bold and str(description.value or "").strip()
             gone = [
                 k for k in cells
-                if k not in keep and (r, k) not in spec.section_hidden and (r, k) not in spec.section_shown
+                if k not in keep and (r, k) not in spec.section_hidden
             ] if section else []
             if section:
                 for key in cells:

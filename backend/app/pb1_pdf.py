@@ -38,6 +38,8 @@ AMOUNT_DECIMALS = 2
 THOUSANDS, DECIMAL = ".", ","  # Serbian separators, as in the app
 LETTER = re.compile(r"[^\W\d_]")
 APP_NAME = "Izveštavanje o porezu na dobit"
+# The reports of PPDG-1S companies (entrepreneurs) are about another tax (user, 2026-12-15).
+PPDG_APP_NAME = "Izveštavanje o porezu na dohodak građana"
 
 PDF_FONT_CANDIDATES = [
     ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/segoeuib.ttf"),
@@ -63,15 +65,15 @@ RED = colors.HexColor("#dc2626")
 RED_SOFT = colors.HexColor("#fef2f2")
 RED_BORDER = colors.HexColor("#fecaca")
 GREEN = colors.HexColor("#16a34a")
-SUBTOTAL_BG = colors.HexColor("#dfe8fb")  # soft blue of the app mark: a section subtotal
+BRAND_SOFT = colors.HexColor("#dfe8fb")  # soft blue of the app mark: the emphasized head tiles' titles
 BRAND = colors.HexColor("#2563eb")  # blue of the app mark: the emphasized head tiles
 LOCKED_BG = colors.HexColor("#e6e6e9")  # a fixed, computed value: darker than the section rows' TINT
 
 
 def _locked(cell) -> bool:
     """A field with a fixed, computed value (formula, not editable), shown grey (user, 2026-11-25);
-    not a section subtotal (own background) nor a head cell with a sheet fill."""
-    return bool(getattr(cell, "formula", False)) and not getattr(cell, "subtotal", False) and not getattr(cell, "fill", None)
+    not a head cell with a sheet fill."""
+    return bool(getattr(cell, "formula", False)) and not getattr(cell, "fill", None)
 WHITE = colors.white
 
 PAGE = landscape(A4)
@@ -291,7 +293,6 @@ def _form_table(rows, columns, widths: list[float], size: float, *, index_key: s
         ("TOPPADDING", (0, 0), (-1, 0), 5), ("BOTTOMPADDING", (0, 0), (-1, 0), 5),
     ]
     keys = [c.key for c in columns]
-    subtotal_cells: list[tuple[int, int]] = []
     locked: list[tuple[int, int]] = []
     current = keys.index(current_key) if current_key in keys else None
     if current is not None:
@@ -316,14 +317,9 @@ def _form_table(rows, columns, widths: list[float], size: float, *, index_key: s
                 index += 1
                 continue
             span = _span(row.cells, columns, index, _text(cell))
-            if getattr(cell, "subtotal", False):
-                # A section subtotal: > 0 red, < 0 green (cell flags), bold, on its own soft background.
-                line.append(_cell_para(cell, column, size, span=span, bold=True))
-                subtotal_cells.append((index, r))
-            else:
-                line.append(_cell_para(cell, column, size, span=span, bold=cell.bold or row.shaded))
-                if _locked(cell):
-                    locked.append((index, r))
+            line.append(_cell_para(cell, column, size, span=span, bold=cell.bold or row.shaded))
+            if _locked(cell):
+                locked.append((index, r))
             if span > 1:
                 commands.append(("SPAN", (index, r), (index + span - 1, r)))
                 line += [""] * (span - 1)
@@ -339,7 +335,6 @@ def _form_table(rows, columns, widths: list[float], size: float, *, index_key: s
             ]
         elif current is not None:
             commands.append(("BACKGROUND", (current, r), (current, r), ACCENT_SOFT))
-    commands += [("BACKGROUND", cell, cell, SUBTOTAL_BG) for cell in subtotal_cells]
     commands += [("BACKGROUND", cell, cell, LOCKED_BG) for cell in locked]
     table = Table(data, colWidths=widths, rowHeights=heights, repeatRows=1)
     table.setStyle(TableStyle(commands))
@@ -417,7 +412,7 @@ def _figure_strip(figures: list[tuple], width: float, emphasized: bool = False) 
         ]))
         if emphasized:
             tile.setStyle(TableStyle([
-                ("BOX", (0, 0), (-1, -1), 1.4, BRAND), ("BACKGROUND", (0, 0), (-1, 0), SUBTOTAL_BG),
+                ("BOX", (0, 0), (-1, -1), 1.4, BRAND), ("BACKGROUND", (0, 0), (-1, 0), BRAND_SOFT),
                 ("BOTTOMPADDING", (0, 0), (-1, 0), 3), ("TOPPADDING", (0, 1), (-1, 1), 3),
             ]))
         tiles.append(tile)
@@ -644,16 +639,38 @@ def _canvas_class(footer_left: str):
     return NumberedCanvas
 
 
-def build_pb1_pdf(tables: list, company: str, pib: str | None, year: int, report: str = "preliminary") -> bytes:
+def _page_decorator(running: str, name: str = APP_NAME) -> Callable:
+    """Draws the running header of every page (`name`: the report's title, `running` on the right)."""
+
+    def decorate(c, _doc):
+        c.saveState()
+        top = PAGE[1] - 10 * mm
+        c.setFont(FONT_BOLD, 7.5)
+        c.setFillColor(ACCENT)
+        c.drawString(MARGIN_X, top, name.upper())
+        c.setFont(FONT, 7.5)
+        c.setFillColor(MUTED)
+        c.drawRightString(PAGE[0] - MARGIN_X, top, running)
+        c.setStrokeColor(BORDER)
+        c.setLineWidth(0.6)
+        c.line(MARGIN_X, top - 3 * mm, PAGE[0] - MARGIN_X, top - 3 * mm)
+        c.restoreState()
+
+    return decorate
+
+
+def build_pb1_pdf(tables: list, company: str, pib: str | None, year: int, report: str = "preliminary",
+                  ppdg: bool = False) -> bytes:
     """The PDF report of a company's PB-1 form; `tables`: the Pb1Table of each tab, in tab order;
-    `report`: which of the company's two reports (preliminary, final) it is."""
+    `report`: which of the company's two reports (preliminary, final) it is; `ppdg`: a PPDG-1S company's."""
+    name = PPDG_APP_NAME if ppdg else APP_NAME
     kind = "Konačni" if report == "final" else "Preliminarni"
     _register_fonts()
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
         buffer, pagesize=PAGE, leftMargin=MARGIN_X, rightMargin=MARGIN_X, topMargin=MARGIN_TOP,
-        bottomMargin=MARGIN_BOTTOM, title=f"PB-1 {year} {company} ({kind.lower()})", author=APP_NAME,
-        subject=f"PB-1 {year}", creator=APP_NAME,
+        bottomMargin=MARGIN_BOTTOM, title=f"PB-1 {year} {company} ({kind.lower()})", author=name,
+        subject=f"PB-1 {year}", creator=name,
     )
     width = doc.width
     frame_height = doc.height
@@ -664,19 +681,7 @@ def build_pb1_pdf(tables: list, company: str, pib: str | None, year: int, report
         f" &nbsp;·&nbsp; Predato {submitted_at.astimezone().strftime('%d.%m.%Y. %H:%M')}" if submitted_at else ""
     )
 
-    def decorate(c, _doc):
-        c.saveState()
-        top = PAGE[1] - 10 * mm
-        c.setFont(FONT_BOLD, 7.5)
-        c.setFillColor(ACCENT)
-        c.drawString(MARGIN_X, top, APP_NAME.upper())
-        c.setFont(FONT, 7.5)
-        c.setFillColor(MUTED)
-        c.drawRightString(PAGE[0] - MARGIN_X, top, running)
-        c.setStrokeColor(BORDER)
-        c.setLineWidth(0.6)
-        c.line(MARGIN_X, top - 3 * mm, PAGE[0] - MARGIN_X, top - 3 * mm)
-        c.restoreState()
+    decorate = _page_decorator(running, name)
 
     story: list = [
         _para(company, 22, True, color=INK),
@@ -723,5 +728,5 @@ def build_pb1_pdf(tables: list, company: str, pib: str | None, year: int, report
 
     generated = datetime.now().strftime("%d.%m.%Y. %H:%M")
     doc.build(story, onFirstPage=decorate, onLaterPages=decorate,
-              canvasmaker=_canvas_class(f"{APP_NAME} · {running} · Napravljen {generated}"))
+              canvasmaker=_canvas_class(f"{name} · {running} · Napravljen {generated}"))
     return buffer.getvalue()

@@ -8,3 +8,929 @@ INFO:     Waiting for application startup.
 INFO:     Application startup complete.
 INFO:     127.0.0.1:17681 - "GET /docs HTTP/1.1" 200 OK
 INFO:     127.0.0.1:17683 - "GET /api/reporting-years HTTP/1.1" 401 Unauthorized
+2026-12-15 11:34:53,668 | INFO     | app.auth | User 'luka' logged in
+INFO:     127.0.0.1:17712 - "POST /api/auth/login HTTP/1.1" 200 OK
+2026-12-15 11:34:54,199 | INFO     | app.auth | User 'dragan' logged in
+INFO:     127.0.0.1:17716 - "POST /api/auth/login HTTP/1.1" 200 OK
+2026-12-15 11:34:54,724 | WARNING  | app.auth | Failed login attempt for username 'luka'
+INFO:     127.0.0.1:17720 - "POST /api/auth/login HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:17779 - "GET /api/auth/me HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:17781 - "GET /api/auth/me HTTP/1.1" 401 Unauthorized
+2026-12-15 11:36:46,434 | INFO     | app.auth | User 'luka' logged in
+INFO:     127.0.0.1:17783 - "POST /api/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17787 - "GET /api/reporting-years HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17789 - "GET /api/reporting-years HTTP/1.1" 200 OK
+2026-12-15 11:36:46,871 | INFO     | app.companies | Loaded 165 company rows for 2025 from 2025 GFI TOKK 1.xlsx (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:17791 - "GET /api/reporting-years/2025/companies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17802 - "GET /api/reporting-years/2025/companies/10/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17812 - "GET /api/reporting-years/2025/companies/10/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17815 - "GET /api/reporting-years/2025/companies/10/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17803 - "GET /api/reporting-years/2025/companies/10/info HTTP/1.1" 200 OK
+2026-12-15 11:36:51,228 | INFO     | app.pb1_store | PB-1 form 2025 PB-1.xls loaded from the database
+INFO:     127.0.0.1:17818 - "GET /api/reporting-years/2025/companies/10/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17821 - "GET /api/reporting-years/2025/companies/10/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17824 - "GET /api/reporting-years/2025/companies/10/info HTTP/1.1" 200 OK
+2026-12-15 11:36:51,327 | INFO     | app.pb1 | PB-1 formulas verified against 2025 PB-1.xls: 144 computed cells
+2026-12-15 11:36:51,349 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'HARMONIJA CATERING ORIGINAL' (row 10, 2025): empty template, 0 entered
+2026-12-15 11:36:51,362 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'HARMONIJA CATERING ORIGINAL' (row 10, 2025): empty template, 0 entered
+INFO:     127.0.0.1:17806 - "GET /api/reporting-years/2025/companies/10/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17797 - "GET /api/reporting-years/2025/companies/10/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17827 - "GET /api/reporting-years/2025/companies/10/info HTTP/1.1" 200 OK
+2026-12-15 11:36:53,369 | WARNING  | app.tim | TIM report of row 10 (2025) by 'luka' not fetched: TIM automatizacija nije podešena (adresa servera): podesite je u Globalnim podešavanjima.
+INFO:     127.0.0.1:17830 - "POST /api/reporting-years/2025/companies/10/tim-report HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:17835 - "GET /api/settings/tim HTTP/1.1" 200 OK
+2026-12-15 11:36:55,706 | INFO     | app.global_settings | PB-1 comments for 'luka': 83 rows, 18 comments
+INFO:     127.0.0.1:17837 - "GET /api/settings/pb1-comments HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17840 - "GET /api/settings/tim HTTP/1.1" 200 OK
+2026-12-15 11:36:55,731 | INFO     | app.global_settings | PB-1 comments for 'luka': 83 rows, 18 comments
+INFO:     127.0.0.1:17843 - "GET /api/settings/pb1-comments HTTP/1.1" 200 OK
+2026-12-15 11:37:02,851 | INFO     | app.tim | TIM API key set by 'luka'
+INFO:     127.0.0.1:17849 - "PUT /api/settings/tim HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17856 - "GET /api/reporting-years/2025/companies/10/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17857 - "GET /api/reporting-years/2025/companies/10/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17861 - "GET /api/reporting-years/2025/companies/10/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17863 - "GET /api/reporting-years/2025/companies/10/info HTTP/1.1" 200 OK
+2026-12-15 11:37:06,605 | WARNING  | app.tim | TIM report of row 10 (2025) by 'luka' not fetched: TIM automatizacija nije podešena (adresa servera): podesite je u Globalnim podešavanjima.
+INFO:     127.0.0.1:17866 - "POST /api/reporting-years/2025/companies/10/tim-report HTTP/1.1" 409 Conflict
+2026-12-15 11:37:11,329 | INFO     | app.companies | Loaded 165 company rows for 2025 from 2025 GFI TOKK 1.xlsx (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:17869 - "GET /api/reporting-years/2025/companies HTTP/1.1" 200 OK
+2026-12-15 11:37:11,402 | INFO     | app.companies | Loaded 165 company rows for 2025 from 2025 GFI TOKK 1.xlsx (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:17872 - "GET /api/reporting-years/2025/companies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17877 - "GET /api/settings/tim HTTP/1.1" 200 OK
+2026-12-15 11:37:12,430 | INFO     | app.global_settings | PB-1 comments for 'luka': 83 rows, 18 comments
+INFO:     127.0.0.1:17878 - "GET /api/settings/pb1-comments HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17881 - "GET /api/settings/tim HTTP/1.1" 200 OK
+2026-12-15 11:37:12,456 | INFO     | app.global_settings | PB-1 comments for 'luka': 83 rows, 18 comments
+INFO:     127.0.0.1:17884 - "GET /api/settings/pb1-comments HTTP/1.1" 200 OK
+2026-12-15 11:37:25,620 | INFO     | app.tim | TIM server address set by 'luka': http://127.0.0.1:8765
+INFO:     127.0.0.1:17891 - "PUT /api/settings/tim HTTP/1.1" 200 OK
+2026-12-15 11:37:25,683 | INFO     | app.tim | TIM connection checked by 'luka': key 'APP' of Luka Orlandic
+INFO:     127.0.0.1:17894 - "POST /api/settings/tim/check HTTP/1.1" 200 OK
+2026-12-15 11:37:29,469 | INFO     | app.companies | Loaded 165 company rows for 2025 from 2025 GFI TOKK 1.xlsx (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:17898 - "GET /api/reporting-years/2025/companies HTTP/1.1" 200 OK
+2026-12-15 11:37:29,536 | INFO     | app.companies | Loaded 165 company rows for 2025 from 2025 GFI TOKK 1.xlsx (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:17901 - "GET /api/reporting-years/2025/companies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17908 - "GET /api/reporting-years/2025/companies/10/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17911 - "GET /api/reporting-years/2025/companies/10/info HTTP/1.1" 200 OK
+2026-12-15 11:37:32,502 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'HARMONIJA CATERING ORIGINAL' (row 10, 2025): empty template, 0 entered
+INFO:     127.0.0.1:17920 - "GET /api/reporting-years/2025/companies/10/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17917 - "GET /api/reporting-years/2025/companies/10/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17906 - "GET /api/reporting-years/2025/companies/10/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17925 - "GET /api/reporting-years/2025/companies/10/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17926 - "GET /api/reporting-years/2025/companies/10/info HTTP/1.1" 200 OK
+2026-12-15 11:37:32,667 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'HARMONIJA CATERING ORIGINAL' (row 10, 2025): empty template, 0 entered
+INFO:     127.0.0.1:17914 - "GET /api/reporting-years/2025/companies/10/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17929 - "GET /api/reporting-years/2025/companies/10/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17932 - "GET /api/reporting-years/2025/companies/10/info HTTP/1.1" 200 OK
+2026-12-15 11:37:39,380 | INFO     | app.tim | TIM report of 'HARMONIJA CATERING ORIGINAL' (row 10, 2025) requested by 'luka': synthetic; TIM company 7b271830218cace0
+2026-12-15 11:38:02,831 | INFO     | app.tim | TIM report of 'HARMONIJA CATERING ORIGINAL' (row 10, 2025) stored: synthetic 104 rows
+2026-12-15 11:38:03,064 | INFO     | app.pb1 | PB-1 poreski-bilans C3 edited by 'luka' (company row 10, preliminary report)
+2026-12-15 11:38:03,135 | INFO     | app.pb1 | PB-1 poreski-bilans D3 edited by 'luka' (company row 10, preliminary report)
+2026-12-15 11:38:03,207 | INFO     | app.pb1 | PB-1 poreski-bilans D11 edited by 'luka' (company row 10, preliminary report)
+2026-12-15 11:38:03,280 | INFO     | app.pb1 | PB-1 poreski-bilans D12 edited by 'luka' (company row 10, preliminary report)
+2026-12-15 11:38:03,352 | INFO     | app.pb1 | PB-1 poreski-bilans D18 edited by 'luka' (company row 10, preliminary report)
+2026-12-15 11:38:03,426 | INFO     | app.pb1 | PB-1 poreski-bilans D19 edited by 'luka' (company row 10, preliminary report)
+2026-12-15 11:38:03,497 | INFO     | app.pb1 | PB-1 poreski-bilans D20 edited by 'luka' (company row 10, preliminary report)
+2026-12-15 11:38:03,576 | INFO     | app.pb1 | PB-1 poreski-bilans D30 edited by 'luka' (company row 10, preliminary report)
+2026-12-15 11:38:03,648 | INFO     | app.pb1 | PB-1 poreski-bilans D31 edited by 'luka' (company row 10, preliminary report)
+2026-12-15 11:38:03,715 | INFO     | app.pb1 | PB-1 poreski-bilans D32 edited by 'luka' (company row 10, preliminary report)
+2026-12-15 11:38:03,784 | INFO     | app.pb1 | PB-1 poreski-bilans D33 edited by 'luka' (company row 10, preliminary report)
+2026-12-15 11:38:03,851 | INFO     | app.pb1 | PB-1 poreski-bilans D34 edited by 'luka' (company row 10, preliminary report)
+2026-12-15 11:38:03,923 | INFO     | app.pb1 | PB-1 poreski-bilans D36 edited by 'luka' (company row 10, preliminary report)
+2026-12-15 11:38:03,929 | INFO     | app.tim | Klasa 5 / 6 and 11 Ostvareni iznosi fields of row 10 (2025) written into the preliminary report by 'luka': 6945861.23 / 7272340.00 (TIM synthetic report)
+2026-12-15 11:38:03,977 | INFO     | app.tim | Klasa 5 / 6 of row 10 (2025) not written into the final report: Konačni izveštaj još nije napravljen.
+INFO:     127.0.0.1:17935 - "POST /api/reporting-years/2025/companies/10/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17957 - "GET /api/reporting-years/2025/companies/10/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17962 - "GET /api/reporting-years/2025/companies/10/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17960 - "GET /api/reporting-years/2025/companies/10/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17965 - "GET /api/reporting-years/2025/companies/10/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17968 - "GET /api/reporting-years/2025/companies/10/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17971 - "GET /api/reporting-years/2025/companies/10/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 11:38:10,217 | INFO     | app.tim | TIM synthetic accounts of row 10 (2025) for 'luka': 28 konta
+INFO:     127.0.0.1:17974 - "GET /api/reporting-years/2025/companies/10/tim-report/synthetic HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17980 - "GET /api/reporting-years/2025/companies/10/tim-report/analytic/6142 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:17983 - "GET /api/reporting-years/2025/companies/10/tim-report/analytic/6142 HTTP/1.1" 404 Not Found
+2026-12-15 11:38:24,689 | INFO     | app.tim | Analytic card of konto 6142 (company year 174, 2025) fetched by 'luka': 65 entries
+INFO:     127.0.0.1:17986 - "POST /api/reporting-years/2025/companies/10/tim-report/analytic/6142 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17990 - "GET /api/reporting-years/2025/companies/10/tim-report/nalog/OK00003 HTTP/1.1" 200 OK
+2026-12-15 11:38:49,321 | INFO     | app.companies | Loaded 165 company rows for 2025 from 2025 GFI TOKK 1.xlsx (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:17999 - "GET /api/reporting-years/2025/companies HTTP/1.1" 200 OK
+2026-12-15 11:38:49,387 | INFO     | app.companies | Loaded 165 company rows for 2025 from 2025 GFI TOKK 1.xlsx (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:18002 - "GET /api/reporting-years/2025/companies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18006 - "GET /api/settings/tim HTTP/1.1" 200 OK
+2026-12-15 11:38:51,399 | INFO     | app.global_settings | PB-1 comments for 'luka': 83 rows, 18 comments
+INFO:     127.0.0.1:18008 - "GET /api/settings/pb1-comments HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18011 - "GET /api/settings/tim HTTP/1.1" 200 OK
+2026-12-15 11:38:51,427 | INFO     | app.global_settings | PB-1 comments for 'luka': 83 rows, 18 comments
+INFO:     127.0.0.1:18014 - "GET /api/settings/pb1-comments HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18017 - "GET /api/migration HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18020 - "GET /api/migration HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18023 - "GET /api/migration/years/2026/companies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18026 - "GET /api/migration/years/2026/companies HTTP/1.1" 200 OK
+2026-12-15 11:38:56,999 | INFO     | app.migration | PB-1 form of 2026 constructed from 2025 (workbook 2025 PB-1.xls, empty for every company; 0 template edits taken over)
+2026-12-15 11:38:56,999 | INFO     | app.migration | Year 2026 constructed from 2025 by 'luka': 165 companies (details carried over, statuses 0)
+INFO:     127.0.0.1:18032 - "POST /api/migration/years/2026 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18035 - "GET /api/migration HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18038 - "GET /api/reporting-years HTTP/1.1" 200 OK
+2026-12-15 11:38:59,418 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:18042 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+2026-12-15 11:38:59,498 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:18045 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18056 - "GET /api/reporting-years/2026/companies/10/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18055 - "GET /api/reporting-years/2026/companies/10/tim-report HTTP/1.1" 200 OK
+2026-12-15 11:39:06,490 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'HARMONIJA CATERING ORIGINAL' (row 10, 2026): empty template, 0 entered
+INFO:     127.0.0.1:18054 - "GET /api/reporting-years/2026/companies/10/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18063 - "GET /api/reporting-years/2026/companies/10/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18065 - "GET /api/reporting-years/2026/companies/10/tim-report HTTP/1.1" 200 OK
+2026-12-15 11:39:06,534 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'HARMONIJA CATERING ORIGINAL' (row 10, 2026): empty template, 0 entered
+INFO:     127.0.0.1:18059 - "GET /api/reporting-years/2026/companies/10/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18071 - "GET /api/reporting-years/2026/companies/10/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18069 - "GET /api/reporting-years/2026/companies/10/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18074 - "GET /api/reporting-years/2026/companies/10/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18077 - "GET /api/reporting-years/2026/companies/10/tim-report HTTP/1.1" 200 OK
+2026-12-15 11:39:10,514 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:18081 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+2026-12-15 11:39:10,585 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:18086 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18143 - "GET /api/auth/me HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:18145 - "GET /api/auth/me HTTP/1.1" 401 Unauthorized
+2026-12-15 11:42:54,683 | INFO     | app.auth | User 'dragan' logged in
+INFO:     127.0.0.1:18147 - "POST /api/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18149 - "GET /api/reporting-years HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18153 - "GET /api/reporting-years HTTP/1.1" 200 OK
+2026-12-15 11:42:54,853 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:18155 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18165 - "GET /api/migration HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18167 - "GET /api/migration HTTP/1.1" 200 OK
+2026-12-15 11:43:27,553 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:18172 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+2026-12-15 11:43:27,682 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:18174 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18176 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18178 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+2026-12-15 11:43:38,020 | INFO     | app.company_info | Company type of 'JBNEVENA' (row 104, 2026) changed by 'dragan': PDP -> PPDG-1S
+INFO:     127.0.0.1:18180 - "PUT /api/reporting-years/2026/companies/104/form-type HTTP/1.1" 200 OK
+2026-12-15 11:43:38,113 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:18182 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+2026-12-15 11:43:40,042 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:18184 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+2026-12-15 11:43:40,099 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:18186 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18194 - "GET /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18195 - "GET /api/reporting-years/2026/companies/125/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18199 - "GET /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18201 - "GET /api/reporting-years/2026/companies/125/info HTTP/1.1" 200 OK
+2026-12-15 11:43:57,137 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 0 entered
+INFO:     127.0.0.1:18192 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans HTTP/1.1" 200 OK
+2026-12-15 11:43:57,161 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 0 entered
+INFO:     127.0.0.1:18197 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18205 - "GET /api/reporting-years/2026/companies/125/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18203 - "GET /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18209 - "GET /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18207 - "GET /api/reporting-years/2026/companies/125/info HTTP/1.1" 200 OK
+2026-12-15 11:44:17,963 | INFO     | app.tim | TIM report of 'FER VREDNOST' (row 125, 2026) requested by 'dragan': synthetic; TIM company 88b4929f62abfe88
+2026-12-15 11:44:27,328 | INFO     | app.tim | TIM report of 'FER VREDNOST' (row 125, 2026) stored: synthetic 293 rows
+2026-12-15 11:44:27,470 | INFO     | app.pb1 | PB-1 poreski-bilans C3 edited by 'dragan' (company row 125, preliminary report)
+2026-12-15 11:44:27,538 | INFO     | app.pb1 | PB-1 poreski-bilans D3 edited by 'dragan' (company row 125, preliminary report)
+2026-12-15 11:44:27,601 | INFO     | app.pb1 | PB-1 poreski-bilans D11 edited by 'dragan' (company row 125, preliminary report)
+2026-12-15 11:44:27,669 | INFO     | app.pb1 | PB-1 poreski-bilans D12 edited by 'dragan' (company row 125, preliminary report)
+2026-12-15 11:44:27,804 | INFO     | app.pb1 | PB-1 poreski-bilans D18 edited by 'dragan' (company row 125, preliminary report)
+2026-12-15 11:44:27,867 | INFO     | app.pb1 | PB-1 poreski-bilans D19 edited by 'dragan' (company row 125, preliminary report)
+2026-12-15 11:44:27,932 | INFO     | app.pb1 | PB-1 poreski-bilans D20 edited by 'dragan' (company row 125, preliminary report)
+2026-12-15 11:44:27,996 | INFO     | app.pb1 | PB-1 poreski-bilans D30 edited by 'dragan' (company row 125, preliminary report)
+2026-12-15 11:44:28,060 | INFO     | app.pb1 | PB-1 poreski-bilans D31 edited by 'dragan' (company row 125, preliminary report)
+2026-12-15 11:44:28,126 | INFO     | app.pb1 | PB-1 poreski-bilans D32 edited by 'dragan' (company row 125, preliminary report)
+2026-12-15 11:44:28,200 | INFO     | app.pb1 | PB-1 poreski-bilans D33 edited by 'dragan' (company row 125, preliminary report)
+2026-12-15 11:44:28,262 | INFO     | app.pb1 | PB-1 poreski-bilans D34 edited by 'dragan' (company row 125, preliminary report)
+2026-12-15 11:44:28,328 | INFO     | app.pb1 | PB-1 poreski-bilans D36 edited by 'dragan' (company row 125, preliminary report)
+2026-12-15 11:44:28,334 | INFO     | app.tim | Klasa 5 / 6 and 11 Ostvareni iznosi fields of row 125 (2026) written into the preliminary report by 'dragan': 17268056.10 / 18100627.13 (TIM synthetic report)
+2026-12-15 11:44:28,384 | INFO     | app.tim | Klasa 5 / 6 of row 125 (2026) not written into the final report: Konačni izveštaj još nije napravljen.
+INFO:     127.0.0.1:18215 - "POST /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18228 - "GET /api/reporting-years/2026/companies/125/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18226 - "GET /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18229 - "GET /api/reporting-years/2026/companies/125/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18231 - "GET /api/reporting-years/2026/companies/125/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18233 - "GET /api/reporting-years/2026/companies/125/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18235 - "GET /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+2026-12-15 11:44:42,660 | INFO     | app.tim | TIM synthetic accounts of row 125 (2026) for 'dragan': 114 konta
+INFO:     127.0.0.1:18237 - "GET /api/reporting-years/2026/companies/125/tim-report/synthetic HTTP/1.1" 200 OK
+2026-12-15 11:45:38,196 | INFO     | app.pb1 | PB-1 simulation of row 125 (2026, preliminary) kept by 'dragan': 1 lines, expenses +5973.23, income +0.00
+INFO:     127.0.0.1:18261 - "PUT /api/reporting-years/2026/companies/125/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18325 - "GET /api/reporting-years/2026/companies/125/tim-report/analytic/5520 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:18327 - "GET /api/reporting-years/2026/companies/125/tim-report/analytic/5520 HTTP/1.1" 404 Not Found
+2026-12-15 11:50:08,936 | INFO     | app.tim | Analytic card of konto 5520 (company year 454, 2026) fetched by 'dragan': 3 entries
+INFO:     127.0.0.1:18329 - "POST /api/reporting-years/2026/companies/125/tim-report/analytic/5520 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18332 - "GET /api/reporting-years/2026/companies/125/tim-report/nalog/TRED00026 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18344 - "GET /api/reporting-years/2026/companies/125/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18343 - "GET /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18350 - "GET /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+2026-12-15 11:50:39,599 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 13 entered
+INFO:     127.0.0.1:18348 - "GET /api/reporting-years/2026/companies/125/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18342 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 11:50:39,625 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 13 entered
+INFO:     127.0.0.1:18346 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 11:50:39,644 | INFO     | app.tim | TIM synthetic accounts of row 125 (2026) for 'dragan': 114 konta
+INFO:     127.0.0.1:18354 - "GET /api/reporting-years/2026/companies/125/tim-report/synthetic HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18356 - "GET /api/reporting-years/2026/companies/125/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18353 - "POST /api/reporting-years/2026/companies/125/tim-report/fill-missing HTTP/1.1" 200 OK
+2026-12-15 11:50:40,475 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 13 entered
+INFO:     127.0.0.1:18359 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=preliminary&sim_expenses=5973.23 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18365 - "GET /api/reporting-years/2026/companies/125/tim-report/konto-choice/poreski-bilans/20/D HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18372 - "GET /api/reporting-years/2026/companies/125/tim-report/konto-choice/poreski-bilans/32/D HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18378 - "GET /api/reporting-years/2026/companies/125/tim-report/analytic/5540 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:18380 - "GET /api/reporting-years/2026/companies/125/tim-report/analytic/5540 HTTP/1.1" 404 Not Found
+2026-12-15 11:51:31,241 | INFO     | app.tim | Analytic card of konto 5540 (company year 454, 2026) fetched by 'dragan': 1 entries
+INFO:     127.0.0.1:18382 - "POST /api/reporting-years/2026/companies/125/tim-report/analytic/5540 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18385 - "GET /api/reporting-years/2026/companies/125/tim-report/nalog/OK00025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18392 - "GET /api/reporting-years/2026/companies/125/tim-report/analytic/5540 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18394 - "GET /api/reporting-years/2026/companies/125/tim-report/analytic/5540 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18396 - "GET /api/reporting-years/2026/companies/125/tim-report/nalog/OK00025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18405 - "GET /api/reporting-years/2026/companies/125/tim-report/konto-choice/poreski-bilans/32/D HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18407 - "GET /api/reporting-years/2026/companies/125/tim-report/analytic/5540 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18409 - "GET /api/reporting-years/2026/companies/125/tim-report/analytic/5540 HTTP/1.1" 200 OK
+2026-12-15 11:52:43,402 | INFO     | app.tim | Konto choice of D32 (row 125, 2026) by 'dragan': 0 konta, entries of 0 konta, auto
+INFO:     127.0.0.1:18414 - "PUT /api/reporting-years/2026/companies/125/tim-report/konto-choice/poreski-bilans/32/D HTTP/1.1" 200 OK
+2026-12-15 11:52:43,563 | INFO     | app.pb1 | PB-1 poreski-bilans D32 edited by 'dragan' (company row 125, preliminary report)
+INFO:     127.0.0.1:18416 - "PUT /api/reporting-years/2026/companies/125/pb1/poreski-bilans/cells/D/32?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 11:52:43,938 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 13 entered
+INFO:     127.0.0.1:18418 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=preliminary&sim_expenses=5973.23 HTTP/1.1" 200 OK
+2026-12-15 11:52:52,895 | INFO     | app.pb1 | PB-1 poreski-bilans D37 edited by 'dragan' (company row 125, preliminary report)
+INFO:     127.0.0.1:18423 - "PUT /api/reporting-years/2026/companies/125/pb1/poreski-bilans/cells/D/37?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 11:52:53,050 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:18425 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=preliminary&sim_expenses=5973.23 HTTP/1.1" 200 OK
+2026-12-15 11:52:56,671 | INFO     | app.pb1 | PB-1 poreski-bilans D37 reverted by 'dragan' (company row 125, preliminary report)
+INFO:     127.0.0.1:18427 - "PUT /api/reporting-years/2026/companies/125/pb1/poreski-bilans/cells/D/37?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 11:52:56,895 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 13 entered
+INFO:     127.0.0.1:18429 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=preliminary&sim_expenses=5973.23 HTTP/1.1" 200 OK
+2026-12-15 11:54:41,334 | INFO     | app.pb1 | PB-1 simulation of 'FER VREDNOST' (row 125, 2026, preliminary) by 'dragan': expenses +5973.23, income +0.00
+INFO:     127.0.0.1:18474 - "POST /api/reporting-years/2026/companies/125/pb1-simulation?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 11:54:59,631 | INFO     | app.pb1 | PB-1 simulation of 'FER VREDNOST' (row 125, 2026, preliminary) by 'dragan': expenses +5978.23, income +0.00
+INFO:     127.0.0.1:18479 - "POST /api/reporting-years/2026/companies/125/pb1-simulation?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 11:55:00,332 | INFO     | app.pb1 | PB-1 simulation of 'FER VREDNOST' (row 125, 2026, preliminary) by 'dragan': expenses +6473.23, income +0.00
+INFO:     127.0.0.1:18481 - "POST /api/reporting-years/2026/companies/125/pb1-simulation?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 11:55:00,490 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 13 entered
+INFO:     127.0.0.1:18483 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=preliminary&sim_expenses=6473.23 HTTP/1.1" 200 OK
+2026-12-15 11:55:01,247 | INFO     | app.pb1 | PB-1 simulation of 'FER VREDNOST' (row 125, 2026, preliminary) by 'dragan': expenses +505973.23, income +0.00
+INFO:     127.0.0.1:18485 - "POST /api/reporting-years/2026/companies/125/pb1-simulation?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 11:55:01,376 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 13 entered
+INFO:     127.0.0.1:18487 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=preliminary&sim_expenses=505973.23 HTTP/1.1" 200 OK
+2026-12-15 11:55:01,467 | INFO     | app.pb1 | PB-1 simulation of row 125 (2026, preliminary) kept by 'dragan': 2 lines, expenses +505973.23, income +0.00
+INFO:     127.0.0.1:18489 - "PUT /api/reporting-years/2026/companies/125/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 11:55:02,134 | INFO     | app.pb1 | PB-1 simulation of row 125 (2026, preliminary) kept by 'dragan': 2 lines, expenses +505973.23, income +0.00
+INFO:     127.0.0.1:18491 - "PUT /api/reporting-years/2026/companies/125/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 11:55:10,505 | INFO     | app.pb1 | PB-1 simulation of row 125 (2026, preliminary) kept by 'dragan': 2 lines, expenses +505973.23, income +0.00
+INFO:     127.0.0.1:18493 - "PUT /api/reporting-years/2026/companies/125/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18514 - "GET /api/reporting-years/2026/companies/125/tim-report/konto-choice/poreski-bilans/36/D HTTP/1.1" 200 OK
+2026-12-15 11:56:57,258 | INFO     | app.tim | Konto choice of D36 (row 125, 2026) by 'dragan': 0 konta, entries of 0 konta, Potražuje
+INFO:     127.0.0.1:18525 - "PUT /api/reporting-years/2026/companies/125/tim-report/konto-choice/poreski-bilans/36/D HTTP/1.1" 200 OK
+2026-12-15 11:56:57,443 | INFO     | app.pb1 | PB-1 poreski-bilans D36 edited by 'dragan' (company row 125, preliminary report)
+INFO:     127.0.0.1:18527 - "PUT /api/reporting-years/2026/companies/125/pb1/poreski-bilans/cells/D/36?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 11:56:57,881 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 13 entered
+INFO:     127.0.0.1:18529 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=preliminary&sim_expenses=505973.23 HTTP/1.1" 200 OK
+2026-12-15 11:57:03,468 | INFO     | app.pb1 | PB-1 simulation of 'FER VREDNOST' (row 125, 2026, preliminary) by 'dragan': expenses +505973.23, income +0.00
+INFO:     127.0.0.1:18531 - "POST /api/reporting-years/2026/companies/125/pb1-simulation?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18594 - "GET /api/reporting-years/2026/companies/125/tim-report/konto-choice/poreski-bilans/37/D HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18609 - "GET /api/reporting-years/2026/companies/125/tim-report/analytic/4821 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:18611 - "GET /api/reporting-years/2026/companies/125/tim-report/analytic/4821 HTTP/1.1" 404 Not Found
+2026-12-15 12:01:56,618 | INFO     | app.tim | Analytic card of konto 4821 (company year 454, 2026) fetched by 'dragan': 2 entries
+INFO:     127.0.0.1:18613 - "POST /api/reporting-years/2026/companies/125/tim-report/analytic/4821 HTTP/1.1" 200 OK
+2026-12-15 12:03:17,639 | INFO     | app.pb1 | PB-1 poreski-bilans D38 edited by 'dragan' (company row 125, preliminary report)
+INFO:     127.0.0.1:18635 - "PUT /api/reporting-years/2026/companies/125/pb1/poreski-bilans/cells/D/38?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 12:03:17,812 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:18637 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=preliminary&sim_expenses=505973.23 HTTP/1.1" 200 OK
+2026-12-15 12:03:29,663 | INFO     | app.pb1 | PB-1 poreski-bilans D38 edited by 'dragan' (company row 125, preliminary report)
+INFO:     127.0.0.1:18644 - "PUT /api/reporting-years/2026/companies/125/pb1/poreski-bilans/cells/D/38?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 12:03:29,823 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:18646 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=preliminary&sim_expenses=505973.23 HTTP/1.1" 200 OK
+2026-12-15 12:04:32,013 | INFO     | app.pb1 | PB-1 simulation of 'FER VREDNOST' (row 125, 2026, preliminary) by 'dragan': expenses +505973.23, income +0.00
+INFO:     127.0.0.1:18665 - "POST /api/reporting-years/2026/companies/125/pb1-simulation?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 12:04:35,563 | INFO     | app.pb1 | PB-1 simulation of 'FER VREDNOST' (row 125, 2026, preliminary) by 'dragan': expenses +5973.23, income +0.00
+INFO:     127.0.0.1:18670 - "POST /api/reporting-years/2026/companies/125/pb1-simulation?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 12:04:35,683 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:18672 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=preliminary&sim_expenses=5973.23 HTTP/1.1" 200 OK
+2026-12-15 12:04:35,766 | INFO     | app.pb1 | PB-1 simulation of row 125 (2026, preliminary) kept by 'dragan': 1 lines, expenses +5973.23, income +0.00
+INFO:     127.0.0.1:18674 - "PUT /api/reporting-years/2026/companies/125/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 12:04:42,421 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:18676 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 12:04:42,502 | INFO     | app.pb1 | PB-1 simulation of row 125 (2026, preliminary) ended by 'dragan'
+INFO:     127.0.0.1:18678 - "PUT /api/reporting-years/2026/companies/125/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 12:05:05,523 | INFO     | app.pb1 | PB-1 preliminary report of 'FER VREDNOST' (row 125, 2026) marked as done by 'dragan'
+2026-12-15 12:05:05,584 | INFO     | app.pb1 | Home preliminarni of row 125 (2026) set to 1 by 'dragan' (PB-1 report)
+INFO:     127.0.0.1:18690 - "POST /api/reporting-years/2026/companies/125/pb1-report/preliminary-done HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18694 - "GET /api/reporting-years/2026/companies/125/pb1-simulation/lines?report=final HTTP/1.1" 200 OK
+2026-12-15 12:05:05,837 | INFO     | app.pb1 | PB-1 final poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 0 entered
+INFO:     127.0.0.1:18693 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=final HTTP/1.1" 200 OK
+2026-12-15 12:05:15,032 | INFO     | app.pb1 | GFI of 'FER VREDNOST' (row 125, 2026) marked as done by 'dragan'
+2026-12-15 12:05:15,085 | INFO     | app.pb1 | Home gfi_uradjen of row 125 (2026) set to 1 by 'dragan' (PB-1 report)
+INFO:     127.0.0.1:18696 - "POST /api/reporting-years/2026/companies/125/pb1-report/gfi-done HTTP/1.1" 200 OK
+2026-12-15 12:05:15,181 | INFO     | app.pb1 | PB-1 final poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 0 entered
+INFO:     127.0.0.1:18698 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=final HTTP/1.1" 200 OK
+2026-12-15 12:05:18,691 | INFO     | app.pb1 | PB-1 final report of 'FER VREDNOST' (row 125, 2026) created by 'dragan': 14 values copied
+INFO:     127.0.0.1:18700 - "POST /api/reporting-years/2026/companies/125/pb1-report/final HTTP/1.1" 200 OK
+2026-12-15 12:05:18,783 | INFO     | app.pb1 | PB-1 final poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:18702 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=final HTTP/1.1" 200 OK
+2026-12-15 12:05:27,643 | INFO     | app.pb1 | PB-1 final report of 'FER VREDNOST' (row 125, 2026) marked as done by 'dragan'
+2026-12-15 12:05:27,698 | INFO     | app.pb1 | Home pb of row 125 (2026) set to 1 by 'dragan' (PB-1 report)
+INFO:     127.0.0.1:18709 - "POST /api/reporting-years/2026/companies/125/pb1-report/final-done HTTP/1.1" 200 OK
+2026-12-15 12:05:27,852 | INFO     | app.pb1 | PB-1 final poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:18711 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=final HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18716 - "GET /api/reporting-years/2026/companies/125/pb1-submission/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18725 - "GET /api/reporting-years/2026/companies/125/pb1-submission/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18718 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing/order HTTP/1.1" 200 OK
+2026-12-15 12:05:36,169 | INFO     | app.year_closing | Year closing of row 125 (2026) for 'dragan': book 832571.03, tax 127140.30, net 705430.73 (pb1)
+INFO:     127.0.0.1:18717 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing HTTP/1.1" 200 OK
+2026-12-15 12:05:37,635 | INFO     | app.tim_closing | Closing of classes 5 / 6, row 125 (2026): overview, 2 warnings, order none
+INFO:     127.0.0.1:18719 - "GET /api/reporting-years/2026/companies/125/tim-closing HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18728 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing/order HTTP/1.1" 200 OK
+2026-12-15 12:05:39,072 | INFO     | app.year_closing | Year closing of row 125 (2026) for 'dragan': book 832571.03, tax 127140.30, net 705430.73 (pb1)
+INFO:     127.0.0.1:18731 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing HTTP/1.1" 200 OK
+2026-12-15 12:05:41,578 | INFO     | app.tim_closing | Closing of classes 5 / 6, row 125 (2026): overview, 2 warnings, order none
+INFO:     127.0.0.1:18737 - "GET /api/reporting-years/2026/companies/125/tim-closing HTTP/1.1" 200 OK
+2026-12-15 12:05:53,719 | INFO     | app.pb1 | Submission overview of 'FER VREDNOST' (row 125, 2026) reviewed by 'dragan'
+INFO:     127.0.0.1:18744 - "POST /api/reporting-years/2026/companies/125/pb1-submission/overview-done HTTP/1.1" 200 OK
+2026-12-15 12:06:17,820 | INFO     | app.tim_closing | Closing of classes 5 / 6, row 125 (2026) made by 'dragan': order OK00033, warnings confirmed True
+INFO:     127.0.0.1:18750 - "POST /api/reporting-years/2026/companies/125/tim-closing HTTP/1.1" 200 OK
+2026-12-15 12:06:21,841 | INFO     | app.year_closing | Year closing of row 125 (2026) for 'dragan': book 832571.03, tax 127140.30, net 705430.73 (order)
+INFO:     127.0.0.1:18760 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing HTTP/1.1" 200 OK
+2026-12-15 12:07:23,052 | INFO     | app.year_closing | Year closing of row 125 (2026) for 'dragan': book 832571.03, tax 127140.30, net 705430.73 (order)
+2026-12-15 12:09:31,399 | INFO     | app.year_closing | Year-closing order ZAT_GOD of row 125 (2026) made by 'dragan': OK00034, 11 items, 5997539.95 / 5997539.95
+INFO:     127.0.0.1:18783 - "POST /api/reporting-years/2026/companies/125/pb1-submission/year-closing/order HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18849 - "GET /api/reporting-years/2026/companies/125/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18847 - "GET /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18853 - "GET /api/reporting-years/2026/companies/125/info HTTP/1.1" 200 OK
+2026-12-15 12:11:24,397 | INFO     | app.pb1 | PB-1 final poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:18846 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=final HTTP/1.1" 200 OK
+2026-12-15 12:11:24,421 | INFO     | app.pb1 | PB-1 final poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:18851 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=final HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18855 - "GET /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18857 - "GET /api/reporting-years/2026/companies/125/pb1-simulation/lines?report=final HTTP/1.1" 200 OK
+2026-12-15 12:11:24,650 | INFO     | app.tim | TIM synthetic accounts of row 125 (2026) for 'dragan': 114 konta
+INFO:     127.0.0.1:18861 - "GET /api/reporting-years/2026/companies/125/tim-report/synthetic HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18860 - "POST /api/reporting-years/2026/companies/125/tim-report/fill-missing HTTP/1.1" 200 OK
+2026-12-15 12:11:28,831 | INFO     | app.pb1_pdf | PDF font: C:/Windows/Fonts/segoeui.ttf
+2026-12-15 12:11:29,148 | INFO     | app.pb1 | PB-1 PDF for 'FER VREDNOST' (row 125, 2026) by 'dragan': 69939 bytes
+INFO:     127.0.0.1:18863 - "GET /api/reporting-years/2026/companies/125/pb1-pdf?inline=true&report=final HTTP/1.1" 200 OK
+2026-12-15 12:11:30,164 | INFO     | app.pb1 | PB-1 PDF for 'FER VREDNOST' (row 125, 2026) by 'dragan': 69939 bytes
+INFO:     127.0.0.1:18868 - "GET /api/reporting-years/2026/companies/125/pb1-pdf?inline=true&report=final HTTP/1.1" 200 OK
+2026-12-15 12:12:58,467 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:18885 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+2026-12-15 12:12:58,592 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:18887 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18896 - "GET /api/reporting-years/2026/companies/125/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18895 - "GET /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+2026-12-15 12:13:09,256 | INFO     | app.pb1 | PB-1 final poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:18893 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18900 - "GET /api/reporting-years/2026/companies/125/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18902 - "GET /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+2026-12-15 12:13:09,288 | INFO     | app.pb1 | PB-1 final poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:18898 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans HTTP/1.1" 200 OK
+2026-12-15 12:13:09,308 | INFO     | app.tim | TIM synthetic accounts of row 125 (2026) for 'dragan': 114 konta
+INFO:     127.0.0.1:18904 - "GET /api/reporting-years/2026/companies/125/tim-report/synthetic HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18908 - "GET /api/reporting-years/2026/companies/125/pb1-simulation/lines?report=final HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18906 - "POST /api/reporting-years/2026/companies/125/tim-report/fill-missing HTTP/1.1" 200 OK
+2026-12-15 12:20:35,371 | INFO     | app.pb1 | PB-1 final report of 'FER VREDNOST' (row 125, 2026) unlocked by 'dragan'
+2026-12-15 12:20:35,426 | INFO     | app.pb1 | Home pb of row 125 (2026) set to 0 by 'dragan' (PB-1 report)
+INFO:     127.0.0.1:19059 - "POST /api/reporting-years/2026/companies/125/pb1-report/final-unlock HTTP/1.1" 200 OK
+2026-12-15 12:20:35,581 | INFO     | app.pb1 | PB-1 final poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:19061 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19066 - "GET /api/reporting-years/2026/companies/125/tim-report/konto-choice/poreski-bilans/18/D HTTP/1.1" 200 OK
+2026-12-15 12:21:22,848 | INFO     | app.tim | TIM report of 'FER VREDNOST' (row 125, 2026) requested by 'dragan': synthetic; TIM company 88b4929f62abfe88
+2026-12-15 12:21:24,193 | INFO     | app.tim | TIM report of 'FER VREDNOST' (row 125, 2026) stored: synthetic 299 rows
+2026-12-15 12:21:24,328 | INFO     | app.tim | Klasa 5 / 6 of row 125 (2026) not written into the preliminary report: Preliminarni izveštaj je gotov i više se ne menja.
+2026-12-15 12:21:24,391 | INFO     | app.pb1 | PB-1 poreski-bilans C3 reverted by 'dragan' (company row 125, final report)
+2026-12-15 12:21:24,525 | INFO     | app.pb1 | PB-1 poreski-bilans D3 reverted by 'dragan' (company row 125, final report)
+2026-12-15 12:21:24,587 | INFO     | app.pb1 | PB-1 poreski-bilans D11 reverted by 'dragan' (company row 125, final report)
+2026-12-15 12:21:24,654 | INFO     | app.pb1 | PB-1 poreski-bilans D12 reverted by 'dragan' (company row 125, final report)
+2026-12-15 12:21:24,725 | INFO     | app.pb1 | PB-1 poreski-bilans D18 reverted by 'dragan' (company row 125, final report)
+2026-12-15 12:21:24,789 | INFO     | app.pb1 | PB-1 poreski-bilans D19 reverted by 'dragan' (company row 125, final report)
+2026-12-15 12:21:24,855 | INFO     | app.pb1 | PB-1 poreski-bilans D20 reverted by 'dragan' (company row 125, final report)
+2026-12-15 12:21:24,920 | INFO     | app.pb1 | PB-1 poreski-bilans D30 reverted by 'dragan' (company row 125, final report)
+2026-12-15 12:21:24,989 | INFO     | app.pb1 | PB-1 poreski-bilans D31 reverted by 'dragan' (company row 125, final report)
+2026-12-15 12:21:25,053 | INFO     | app.pb1 | PB-1 poreski-bilans D32 reverted by 'dragan' (company row 125, final report)
+2026-12-15 12:21:25,117 | INFO     | app.pb1 | PB-1 poreski-bilans D33 reverted by 'dragan' (company row 125, final report)
+2026-12-15 12:21:25,185 | INFO     | app.pb1 | PB-1 poreski-bilans D34 reverted by 'dragan' (company row 125, final report)
+2026-12-15 12:21:25,253 | INFO     | app.pb1 | PB-1 poreski-bilans D36 reverted by 'dragan' (company row 125, final report)
+2026-12-15 12:21:25,259 | INFO     | app.tim | Klasa 5 / 6 and 11 Ostvareni iznosi fields of row 125 (2026) written into the final report by 'dragan': 17268056.10 / 18100627.13 (TIM synthetic report)
+2026-12-15 12:21:26,286 | INFO     | app.tim | Analytic card of konto 4821 (company year 454, 2026) fetched by 'dragan': 2 entries
+2026-12-15 12:21:26,456 | INFO     | app.tim | Analytic card of konto 5520 (company year 454, 2026) fetched by 'dragan': 4 entries
+2026-12-15 12:21:26,627 | INFO     | app.tim | Analytic card of konto 5540 (company year 454, 2026) fetched by 'dragan': 2 entries
+INFO:     127.0.0.1:19072 - "POST /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+2026-12-15 12:21:26,748 | INFO     | app.tim | TIM synthetic accounts of row 125 (2026) for 'dragan': 120 konta
+INFO:     127.0.0.1:19086 - "GET /api/reporting-years/2026/companies/125/tim-report/synthetic HTTP/1.1" 200 OK
+2026-12-15 12:21:26,929 | INFO     | app.pb1 | PB-1 final poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:19085 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19083 - "POST /api/reporting-years/2026/companies/125/tim-report/fill-missing HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19100 - "GET /api/reporting-years/2026/companies/125/tim-report/konto-choice/poreski-bilans/18/D HTTP/1.1" 200 OK
+2026-12-15 12:22:46,729 | INFO     | app.tim | Konto choice of D18 (row 125, 2026) by 'dragan': 2 konta, entries of 0 konta, auto
+INFO:     127.0.0.1:19105 - "PUT /api/reporting-years/2026/companies/125/tim-report/konto-choice/poreski-bilans/18/D HTTP/1.1" 200 OK
+2026-12-15 12:22:46,886 | INFO     | app.pb1 | PB-1 poreski-bilans D18 edited by 'dragan' (company row 125, final report)
+INFO:     127.0.0.1:19107 - "PUT /api/reporting-years/2026/companies/125/pb1/poreski-bilans/cells/D/18?report=final HTTP/1.1" 200 OK
+2026-12-15 12:40:14,762 | INFO     | app.pb1 | PB-1 final report of 'FER VREDNOST' (row 125, 2026) marked as done by 'dragan'
+2026-12-15 12:40:14,813 | INFO     | app.pb1 | Home pb of row 125 (2026) set to 1 by 'dragan' (PB-1 report)
+INFO:     127.0.0.1:19391 - "POST /api/reporting-years/2026/companies/125/pb1-report/final-done HTTP/1.1" 200 OK
+2026-12-15 12:40:15,012 | INFO     | app.pb1 | PB-1 final poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:19393 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20694 - "GET /api/reporting-years/2026/companies/125/pb1-submission/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20699 - "GET /api/reporting-years/2026/companies/125/pb1-submission/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20691 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing/order HTTP/1.1" 200 OK
+2026-12-15 14:06:22,123 | INFO     | app.tim_closing | Closing of classes 5 / 6, row 125 (2026): order OK00033 exists
+INFO:     127.0.0.1:20693 - "GET /api/reporting-years/2026/companies/125/tim-closing HTTP/1.1" 200 OK
+2026-12-15 14:06:23,533 | INFO     | app.year_closing | Year closing of row 125 (2026) for 'dragan': book 832571.03, tax 129583.64, net 702987.39 (order)
+INFO:     127.0.0.1:20695 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20706 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing/order HTTP/1.1" 200 OK
+2026-12-15 14:06:26,667 | INFO     | app.tim_closing | Closing of classes 5 / 6, row 125 (2026): order OK00033 exists
+INFO:     127.0.0.1:20709 - "GET /api/reporting-years/2026/companies/125/tim-closing HTTP/1.1" 200 OK
+2026-12-15 14:06:28,103 | INFO     | app.year_closing | Year closing of row 125 (2026) for 'dragan': book 832571.03, tax 129583.64, net 702987.39 (order)
+INFO:     127.0.0.1:20712 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing HTTP/1.1" 200 OK
+2026-12-15 14:06:53,249 | INFO     | app.year_closing | Year-closing order ZAT_GOD of row 125 (2026) deleted by 'dragan': ['OK 34']
+INFO:     127.0.0.1:20719 - "DELETE /api/reporting-years/2026/companies/125/pb1-submission/year-closing/order?document=ZAT_GOD HTTP/1.1" 200 OK
+2026-12-15 15:58:52,215 | INFO     | app.year_closing | Year closing of row 125 (2026) for 'dragan': book 832571.03, tax 129583.64, net 702987.39 (order)
+INFO:     127.0.0.1:22399 - "GET /api/reporting-years/2026/companies/125/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22397 - "GET /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+2026-12-15 15:59:50,349 | INFO     | app.pb1 | PB-1 final poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:22395 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=final HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22403 - "GET /api/reporting-years/2026/companies/125/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22405 - "GET /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+2026-12-15 15:59:50,386 | INFO     | app.pb1 | PB-1 final poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:22401 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=final HTTP/1.1" 200 OK
+2026-12-15 15:59:50,411 | INFO     | app.tim | TIM synthetic accounts of row 125 (2026) for 'dragan': 120 konta
+INFO:     127.0.0.1:22409 - "GET /api/reporting-years/2026/companies/125/tim-report/synthetic HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22411 - "GET /api/reporting-years/2026/companies/125/pb1-simulation/lines?report=final HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22408 - "POST /api/reporting-years/2026/companies/125/tim-report/fill-missing HTTP/1.1" 200 OK
+2026-12-15 16:00:09,946 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:22423 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+2026-12-15 16:00:10,008 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:22425 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22436 - "GET /api/reporting-years/2026/companies/4/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22434 - "GET /api/reporting-years/2026/companies/4/tim-report HTTP/1.1" 200 OK
+2026-12-15 16:00:18,612 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4LIVING' (row 4, 2026): empty template, 0 entered
+2026-12-15 16:00:18,635 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4LIVING' (row 4, 2026): empty template, 0 entered
+INFO:     127.0.0.1:22435 - "GET /api/reporting-years/2026/companies/4/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22438 - "GET /api/reporting-years/2026/companies/4/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22440 - "GET /api/reporting-years/2026/companies/4/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22442 - "GET /api/reporting-years/2026/companies/4/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22444 - "GET /api/reporting-years/2026/companies/4/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22447 - "GET /api/reporting-years/2026/companies/4/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22448 - "GET /api/reporting-years/2026/companies/4/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22451 - "GET /api/reporting-years/2026/companies/4/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22452 - "GET /api/reporting-years/2026/companies/4/info HTTP/1.1" 200 OK
+2026-12-15 16:00:28,652 | INFO     | app.tim | TIM report of 'SQUARE4LIVING' (row 4, 2026) requested by 'dragan': synthetic; TIM company e993af18522c1c9e
+2026-12-15 16:01:00,981 | INFO     | app.year_closing | Year-closing order ZAT_GOD of row 125 (2026) made by 'dragan': OK00034, 11 items, 5997539.95 / 5997539.95
+2026-12-15 16:01:10,194 | INFO     | app.tim | TIM report of 'SQUARE4LIVING' (row 4, 2026) stored: synthetic 5 rows
+2026-12-15 16:01:10,340 | INFO     | app.pb1 | PB-1 poreski-bilans C3 edited by 'dragan' (company row 4, preliminary report)
+2026-12-15 16:01:10,411 | INFO     | app.pb1 | PB-1 poreski-bilans D3 edited by 'dragan' (company row 4, preliminary report)
+2026-12-15 16:01:10,482 | INFO     | app.pb1 | PB-1 poreski-bilans D11 edited by 'dragan' (company row 4, preliminary report)
+2026-12-15 16:01:10,561 | INFO     | app.pb1 | PB-1 poreski-bilans D12 edited by 'dragan' (company row 4, preliminary report)
+2026-12-15 16:01:10,626 | INFO     | app.pb1 | PB-1 poreski-bilans D18 edited by 'dragan' (company row 4, preliminary report)
+2026-12-15 16:01:10,694 | INFO     | app.pb1 | PB-1 poreski-bilans D19 edited by 'dragan' (company row 4, preliminary report)
+2026-12-15 16:01:10,757 | INFO     | app.pb1 | PB-1 poreski-bilans D20 edited by 'dragan' (company row 4, preliminary report)
+2026-12-15 16:01:10,891 | INFO     | app.pb1 | PB-1 poreski-bilans D30 edited by 'dragan' (company row 4, preliminary report)
+2026-12-15 16:01:10,958 | INFO     | app.pb1 | PB-1 poreski-bilans D31 edited by 'dragan' (company row 4, preliminary report)
+2026-12-15 16:01:11,050 | INFO     | app.pb1 | PB-1 poreski-bilans D32 edited by 'dragan' (company row 4, preliminary report)
+2026-12-15 16:01:11,240 | INFO     | app.pb1 | PB-1 poreski-bilans D33 edited by 'dragan' (company row 4, preliminary report)
+2026-12-15 16:01:11,350 | INFO     | app.pb1 | PB-1 poreski-bilans D34 edited by 'dragan' (company row 4, preliminary report)
+2026-12-15 16:01:11,475 | INFO     | app.pb1 | PB-1 poreski-bilans D36 edited by 'dragan' (company row 4, preliminary report)
+2026-12-15 16:01:11,484 | INFO     | app.tim | Klasa 5 / 6 and 11 Ostvareni iznosi fields of row 4 (2026) written into the preliminary report by 'dragan': 0.00 / 0.00 (TIM synthetic report)
+2026-12-15 16:01:11,558 | INFO     | app.tim | Klasa 5 / 6 of row 4 (2026) not written into the final report: Konačni izveštaj još nije napravljen.
+INFO:     127.0.0.1:22455 - "POST /api/reporting-years/2026/companies/4/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22355 - "POST /api/reporting-years/2026/companies/125/pb1-submission/year-closing/order HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22474 - "GET /api/reporting-years/2026/companies/4/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22475 - "GET /api/reporting-years/2026/companies/4/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22477 - "GET /api/reporting-years/2026/companies/4/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22479 - "GET /api/reporting-years/2026/companies/4/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22481 - "GET /api/reporting-years/2026/companies/4/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22483 - "GET /api/reporting-years/2026/companies/4/tim-report HTTP/1.1" 200 OK
+2026-12-15 16:01:21,943 | WARNING  | app.tim | TIM synthetic report of row 4 (2026) doesn't balance: total balance -16703.89
+2026-12-15 16:01:21,944 | INFO     | app.tim | TIM synthetic accounts of row 4 (2026) for 'dragan': 5 konta
+INFO:     127.0.0.1:22485 - "GET /api/reporting-years/2026/companies/4/tim-report/synthetic HTTP/1.1" 200 OK
+2026-12-15 16:01:32,210 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:22488 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+2026-12-15 16:01:32,277 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:22490 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22497 - "GET /api/reporting-years/2026/companies/89/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22501 - "GET /api/reporting-years/2026/companies/89/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22505 - "GET /api/reporting-years/2026/companies/89/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22507 - "GET /api/reporting-years/2026/companies/89/info HTTP/1.1" 200 OK
+2026-12-15 16:01:51,401 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4RENT' (row 89, 2026): empty template, 0 entered
+2026-12-15 16:01:51,407 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4RENT' (row 89, 2026): empty template, 0 entered
+INFO:     127.0.0.1:22499 - "GET /api/reporting-years/2026/companies/89/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22503 - "GET /api/reporting-years/2026/companies/89/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22509 - "GET /api/reporting-years/2026/companies/89/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22511 - "GET /api/reporting-years/2026/companies/89/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22513 - "GET /api/reporting-years/2026/companies/89/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22515 - "GET /api/reporting-years/2026/companies/89/info HTTP/1.1" 200 OK
+2026-12-15 16:01:59,650 | INFO     | app.tim | TIM report of 'SQUARE4RENT' (row 89, 2026) requested by 'dragan': synthetic; TIM company c37c8795f0d4bae8
+2026-12-15 16:02:08,696 | INFO     | app.tim | TIM report of 'SQUARE4RENT' (row 89, 2026) stored: synthetic 391 rows
+2026-12-15 16:02:08,909 | INFO     | app.pb1 | PB-1 poreski-bilans C3 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:02:08,972 | INFO     | app.pb1 | PB-1 poreski-bilans D3 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:02:09,034 | INFO     | app.pb1 | PB-1 poreski-bilans D11 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:02:09,099 | INFO     | app.pb1 | PB-1 poreski-bilans D12 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:02:09,165 | INFO     | app.pb1 | PB-1 poreski-bilans D18 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:02:09,233 | INFO     | app.pb1 | PB-1 poreski-bilans D19 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:02:09,300 | INFO     | app.pb1 | PB-1 poreski-bilans D20 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:02:09,361 | INFO     | app.pb1 | PB-1 poreski-bilans D30 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:02:09,420 | INFO     | app.pb1 | PB-1 poreski-bilans D31 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:02:09,479 | INFO     | app.pb1 | PB-1 poreski-bilans D32 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:02:09,544 | INFO     | app.pb1 | PB-1 poreski-bilans D33 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:02:09,605 | INFO     | app.pb1 | PB-1 poreski-bilans D34 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:02:09,672 | INFO     | app.pb1 | PB-1 poreski-bilans D36 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:02:09,678 | INFO     | app.tim | Klasa 5 / 6 and 11 Ostvareni iznosi fields of row 89 (2026) written into the preliminary report by 'dragan': 111471611.42 / 341185006.17 (TIM synthetic report)
+2026-12-15 16:02:09,723 | INFO     | app.tim | Klasa 5 / 6 of row 89 (2026) not written into the final report: Konačni izveštaj još nije napravljen.
+INFO:     127.0.0.1:22520 - "POST /api/reporting-years/2026/companies/89/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22630 - "GET /api/reporting-years/2026/companies/89/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22632 - "GET /api/reporting-years/2026/companies/89/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22628 - "GET /api/reporting-years/2026/companies/89/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22634 - "GET /api/reporting-years/2026/companies/89/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22637 - "GET /api/reporting-years/2026/companies/89/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22638 - "GET /api/reporting-years/2026/companies/89/tim-report HTTP/1.1" 200 OK
+2026-12-15 16:09:09,751 | WARNING  | app.tim | TIM synthetic report of row 89 (2026) doesn't balance: total balance -28995069.85
+2026-12-15 16:09:09,751 | INFO     | app.tim | TIM synthetic accounts of row 89 (2026) for 'dragan': 93 konta
+INFO:     127.0.0.1:22640 - "GET /api/reporting-years/2026/companies/89/tim-report/synthetic HTTP/1.1" 200 OK
+2026-12-15 16:15:50,764 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:22741 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+2026-12-15 16:15:50,774 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:22743 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22751 - "GET /api/reporting-years/2026/companies/89/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22752 - "GET /api/reporting-years/2026/companies/89/info HTTP/1.1" 200 OK
+2026-12-15 16:16:04,939 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4RENT' (row 89, 2026): empty template, 13 entered
+INFO:     127.0.0.1:22749 - "GET /api/reporting-years/2026/companies/89/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22756 - "GET /api/reporting-years/2026/companies/89/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22758 - "GET /api/reporting-years/2026/companies/89/info HTTP/1.1" 200 OK
+2026-12-15 16:16:04,968 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4RENT' (row 89, 2026): empty template, 13 entered
+INFO:     127.0.0.1:22754 - "GET /api/reporting-years/2026/companies/89/pb1/poreski-bilans HTTP/1.1" 200 OK
+2026-12-15 16:16:04,992 | WARNING  | app.tim | TIM synthetic report of row 89 (2026) doesn't balance: total balance -28995069.85
+2026-12-15 16:16:04,992 | INFO     | app.tim | TIM synthetic accounts of row 89 (2026) for 'dragan': 93 konta
+INFO:     127.0.0.1:22761 - "GET /api/reporting-years/2026/companies/89/tim-report/synthetic HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22764 - "GET /api/reporting-years/2026/companies/89/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22762 - "POST /api/reporting-years/2026/companies/89/tim-report/fill-missing HTTP/1.1" 200 OK
+2026-12-15 16:16:17,018 | INFO     | app.tim | TIM report of 'SQUARE4RENT' (row 89, 2026) requested by 'dragan': synthetic; TIM company c37c8795f0d4bae8
+2026-12-15 16:16:22,229 | INFO     | app.tim | TIM report of 'SQUARE4RENT' (row 89, 2026) stored: synthetic 391 rows
+2026-12-15 16:16:22,369 | INFO     | app.pb1 | PB-1 poreski-bilans C3 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:16:22,433 | INFO     | app.pb1 | PB-1 poreski-bilans D3 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:16:22,497 | INFO     | app.pb1 | PB-1 poreski-bilans D11 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:16:22,628 | INFO     | app.pb1 | PB-1 poreski-bilans D12 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:16:22,692 | INFO     | app.pb1 | PB-1 poreski-bilans D18 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:16:22,762 | INFO     | app.pb1 | PB-1 poreski-bilans D19 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:16:22,822 | INFO     | app.pb1 | PB-1 poreski-bilans D20 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:16:22,882 | INFO     | app.pb1 | PB-1 poreski-bilans D30 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:16:22,949 | INFO     | app.pb1 | PB-1 poreski-bilans D31 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:16:23,013 | INFO     | app.pb1 | PB-1 poreski-bilans D32 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:16:23,081 | INFO     | app.pb1 | PB-1 poreski-bilans D33 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:16:23,140 | INFO     | app.pb1 | PB-1 poreski-bilans D34 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:16:23,205 | INFO     | app.pb1 | PB-1 poreski-bilans D36 edited by 'dragan' (company row 89, preliminary report)
+2026-12-15 16:16:23,212 | INFO     | app.tim | Klasa 5 / 6 and 11 Ostvareni iznosi fields of row 89 (2026) written into the preliminary report by 'dragan': 111466233.07 / 341185006.17 (TIM synthetic report)
+2026-12-15 16:16:23,260 | INFO     | app.tim | Klasa 5 / 6 of row 89 (2026) not written into the final report: Konačni izveštaj još nije napravljen.
+INFO:     127.0.0.1:22766 - "POST /api/reporting-years/2026/companies/89/tim-report HTTP/1.1" 200 OK
+2026-12-15 16:16:23,422 | INFO     | app.tim | TIM synthetic accounts of row 89 (2026) for 'dragan': 93 konta
+INFO:     127.0.0.1:22778 - "GET /api/reporting-years/2026/companies/89/tim-report/synthetic HTTP/1.1" 200 OK
+2026-12-15 16:16:23,536 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4RENT' (row 89, 2026): empty template, 13 entered
+INFO:     127.0.0.1:22777 - "GET /api/reporting-years/2026/companies/89/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22775 - "POST /api/reporting-years/2026/companies/89/tim-report/fill-missing HTTP/1.1" 200 OK
+2026-12-15 16:16:44,544 | INFO     | app.pb1 | PB-1 poreski-bilans D36 edited by 'dragan' (company row 89, preliminary report)
+INFO:     127.0.0.1:22789 - "PUT /api/reporting-years/2026/companies/89/pb1/poreski-bilans/cells/D/36?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:16:59,957 | INFO     | app.pb1 | PB-1 poreski-bilans D79 edited by 'dragan' (company row 89, preliminary report)
+INFO:     127.0.0.1:22795 - "PUT /api/reporting-years/2026/companies/89/pb1/poreski-bilans/cells/D/79?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:17:04,831 | INFO     | app.pb1 | PB-1 poreski-bilans D79 edited by 'dragan' (company row 89, preliminary report)
+INFO:     127.0.0.1:22797 - "PUT /api/reporting-years/2026/companies/89/pb1/poreski-bilans/cells/D/79?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:17:31,704 | INFO     | app.pb1 | PB-1 poreski-bilans D45 edited by 'dragan' (company row 89, preliminary report)
+INFO:     127.0.0.1:22810 - "PUT /api/reporting-years/2026/companies/89/pb1/poreski-bilans/cells/D/45?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:17:49,250 | INFO     | app.pb1 | PB-1 poreski-bilans D45 edited by 'dragan' (company row 89, preliminary report)
+INFO:     127.0.0.1:22815 - "PUT /api/reporting-years/2026/companies/89/pb1/poreski-bilans/cells/D/45?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:18:03,889 | INFO     | app.pb1 | PB-1 simulation of 'SQUARE4RENT' (row 89, 2026, preliminary) by 'dragan': expenses +0.00, income +0.00
+INFO:     127.0.0.1:22820 - "POST /api/reporting-years/2026/companies/89/pb1-simulation?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:18:06,618 | INFO     | app.pb1 | PB-1 simulation of 'SQUARE4RENT' (row 89, 2026, preliminary) by 'dragan': expenses +300.00, income +0.00
+INFO:     127.0.0.1:22822 - "POST /api/reporting-years/2026/companies/89/pb1-simulation?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:18:06,771 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4RENT' (row 89, 2026): empty template, 15 entered
+INFO:     127.0.0.1:22824 - "GET /api/reporting-years/2026/companies/89/pb1/poreski-bilans?sim_expenses=300 HTTP/1.1" 200 OK
+2026-12-15 16:18:08,145 | INFO     | app.pb1 | PB-1 simulation of 'SQUARE4RENT' (row 89, 2026, preliminary) by 'dragan': expenses +300000000.00, income +0.00
+INFO:     127.0.0.1:22826 - "POST /api/reporting-years/2026/companies/89/pb1-simulation?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:18:08,286 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4RENT' (row 89, 2026): empty template, 15 entered
+INFO:     127.0.0.1:22828 - "GET /api/reporting-years/2026/companies/89/pb1/poreski-bilans?sim_expenses=300000000 HTTP/1.1" 200 OK
+2026-12-15 16:18:08,538 | INFO     | app.pb1 | PB-1 simulation of row 89 (2026, preliminary) kept by 'dragan': 1 lines, expenses +300000000.00, income +0.00
+INFO:     127.0.0.1:22830 - "PUT /api/reporting-years/2026/companies/89/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:18:27,042 | INFO     | app.pb1 | PB-1 poreski-bilans D79 edited by 'dragan' (company row 89, preliminary report)
+INFO:     127.0.0.1:22837 - "PUT /api/reporting-years/2026/companies/89/pb1/poreski-bilans/cells/D/79?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:18:27,306 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4RENT' (row 89, 2026): empty template, 15 entered
+INFO:     127.0.0.1:22839 - "GET /api/reporting-years/2026/companies/89/pb1/poreski-bilans?sim_expenses=300000000 HTTP/1.1" 200 OK
+2026-12-15 16:21:15,020 | INFO     | app.pb1 | PB-1 poreski-bilans D11 edited by 'dragan' (company row 89, preliminary report)
+INFO:     127.0.0.1:22913 - "PUT /api/reporting-years/2026/companies/89/pb1/poreski-bilans/cells/D/11?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:21:15,226 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4RENT' (row 89, 2026): empty template, 15 entered
+INFO:     127.0.0.1:22915 - "GET /api/reporting-years/2026/companies/89/pb1/poreski-bilans?sim_expenses=300000000 HTTP/1.1" 200 OK
+2026-12-15 16:22:03,410 | INFO     | app.pb1 | PB-1 poreski-bilans D79 edited by 'dragan' (company row 89, preliminary report)
+INFO:     127.0.0.1:22929 - "PUT /api/reporting-years/2026/companies/89/pb1/poreski-bilans/cells/D/79?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:22:03,577 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4RENT' (row 89, 2026): empty template, 15 entered
+INFO:     127.0.0.1:22931 - "GET /api/reporting-years/2026/companies/89/pb1/poreski-bilans?sim_expenses=300000000 HTTP/1.1" 200 OK
+2026-12-15 16:22:09,041 | INFO     | app.pb1 | PB-1 poreski-bilans D11 edited by 'dragan' (company row 89, preliminary report)
+INFO:     127.0.0.1:22934 - "PUT /api/reporting-years/2026/companies/89/pb1/poreski-bilans/cells/D/11?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:22:09,193 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4RENT' (row 89, 2026): empty template, 15 entered
+INFO:     127.0.0.1:22936 - "GET /api/reporting-years/2026/companies/89/pb1/poreski-bilans?sim_expenses=300000000 HTTP/1.1" 200 OK
+2026-12-15 16:22:48,630 | INFO     | app.pb1 | PB-1 poreski-bilans D12 edited by 'dragan' (company row 89, preliminary report)
+INFO:     127.0.0.1:22949 - "PUT /api/reporting-years/2026/companies/89/pb1/poreski-bilans/cells/D/12?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:22:48,790 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4RENT' (row 89, 2026): empty template, 15 entered
+INFO:     127.0.0.1:22951 - "GET /api/reporting-years/2026/companies/89/pb1/poreski-bilans?sim_expenses=300000000 HTTP/1.1" 200 OK
+2026-12-15 16:22:51,212 | INFO     | app.pb1 | PB-1 poreski-bilans D11 edited by 'dragan' (company row 89, preliminary report)
+INFO:     127.0.0.1:22953 - "PUT /api/reporting-years/2026/companies/89/pb1/poreski-bilans/cells/D/11?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:22:51,360 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4RENT' (row 89, 2026): empty template, 15 entered
+INFO:     127.0.0.1:22955 - "GET /api/reporting-years/2026/companies/89/pb1/poreski-bilans?sim_expenses=300000000 HTTP/1.1" 200 OK
+2026-12-15 16:23:05,443 | INFO     | app.pb1 | PB-1 poreski-bilans D12 edited by 'dragan' (company row 89, preliminary report)
+INFO:     127.0.0.1:22960 - "PUT /api/reporting-years/2026/companies/89/pb1/poreski-bilans/cells/D/12?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:23:05,711 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4RENT' (row 89, 2026): empty template, 15 entered
+INFO:     127.0.0.1:22962 - "GET /api/reporting-years/2026/companies/89/pb1/poreski-bilans?sim_expenses=300000000 HTTP/1.1" 200 OK
+2026-12-15 16:23:47,490 | INFO     | app.pb1 | PB-1 poreski-bilans D12 edited by 'dragan' (company row 89, preliminary report)
+INFO:     127.0.0.1:22973 - "PUT /api/reporting-years/2026/companies/89/pb1/poreski-bilans/cells/D/12?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:23:47,673 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4RENT' (row 89, 2026): empty template, 15 entered
+INFO:     127.0.0.1:22975 - "GET /api/reporting-years/2026/companies/89/pb1/poreski-bilans?sim_expenses=300000000 HTTP/1.1" 200 OK
+2026-12-15 16:23:56,282 | INFO     | app.pb1 | PB-1 poreski-bilans D12 edited by 'dragan' (company row 89, preliminary report)
+INFO:     127.0.0.1:22978 - "PUT /api/reporting-years/2026/companies/89/pb1/poreski-bilans/cells/D/12?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:23:56,441 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4RENT' (row 89, 2026): empty template, 15 entered
+INFO:     127.0.0.1:22980 - "GET /api/reporting-years/2026/companies/89/pb1/poreski-bilans?sim_expenses=300000000 HTTP/1.1" 200 OK
+2026-12-15 16:35:33,025 | INFO     | app.pb1 | PB-1 poreski-bilans D11 edited by 'dragan' (company row 89, preliminary report)
+INFO:     127.0.0.1:23189 - "PUT /api/reporting-years/2026/companies/89/pb1/poreski-bilans/cells/D/11?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:35:33,211 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4RENT' (row 89, 2026): empty template, 15 entered
+INFO:     127.0.0.1:23191 - "GET /api/reporting-years/2026/companies/89/pb1/poreski-bilans?sim_expenses=300000000 HTTP/1.1" 200 OK
+2026-12-15 16:35:43,269 | INFO     | app.pb1 | PB-1 poreski-bilans D79 edited by 'dragan' (company row 89, preliminary report)
+INFO:     127.0.0.1:23193 - "PUT /api/reporting-years/2026/companies/89/pb1/poreski-bilans/cells/D/79?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:35:43,432 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4RENT' (row 89, 2026): empty template, 15 entered
+INFO:     127.0.0.1:23195 - "GET /api/reporting-years/2026/companies/89/pb1/poreski-bilans?sim_expenses=300000000 HTTP/1.1" 200 OK
+2026-12-15 16:35:47,986 | INFO     | app.pb1 | PB-1 poreski-bilans D79 edited by 'dragan' (company row 89, preliminary report)
+INFO:     127.0.0.1:23197 - "PUT /api/reporting-years/2026/companies/89/pb1/poreski-bilans/cells/D/79?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:35:48,175 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4RENT' (row 89, 2026): empty template, 15 entered
+INFO:     127.0.0.1:23201 - "GET /api/reporting-years/2026/companies/89/pb1/poreski-bilans?sim_expenses=300000000 HTTP/1.1" 200 OK
+2026-12-15 16:35:51,194 | INFO     | app.pb1 | PB-1 poreski-bilans D79 edited by 'dragan' (company row 89, preliminary report)
+INFO:     127.0.0.1:23204 - "PUT /api/reporting-years/2026/companies/89/pb1/poreski-bilans/cells/D/79?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:35:51,337 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'SQUARE4RENT' (row 89, 2026): empty template, 15 entered
+INFO:     127.0.0.1:23206 - "GET /api/reporting-years/2026/companies/89/pb1/poreski-bilans?sim_expenses=300000000 HTTP/1.1" 200 OK
+2026-12-15 16:36:47,068 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:23220 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+2026-12-15 16:36:47,130 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:23222 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+2026-12-15 16:36:48,396 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:23224 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+2026-12-15 16:36:48,458 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:23226 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+2026-12-15 16:36:57,092 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:23231 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+2026-12-15 16:36:57,148 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:23233 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23235 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23239 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23243 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+2026-12-15 16:37:02,246 | INFO     | app.pb1 | PB-1 formulas verified against 2025 PB-1.xls: 144 computed cells
+2026-12-15 16:37:02,266 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'JBNEVENA' (row 104, 2026): empty template, 0 entered
+INFO:     127.0.0.1:23237 - "GET /api/reporting-years/2026/companies/104/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23245 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+2026-12-15 16:37:02,298 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'JBNEVENA' (row 104, 2026): empty template, 0 entered
+INFO:     127.0.0.1:23241 - "GET /api/reporting-years/2026/companies/104/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23247 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23249 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23251 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23253 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+2026-12-15 16:37:08,302 | INFO     | app.tim | TIM report of 'JBNEVENA' (row 104, 2026) requested by 'dragan': synthetic; TIM company a250eeb365ce2e70
+2026-12-15 16:37:20,426 | INFO     | app.tim | TIM report of 'JBNEVENA' (row 104, 2026) stored: synthetic 790 rows
+2026-12-15 16:37:20,561 | INFO     | app.pb1 | PB-1 poreski-bilans C3 edited by 'dragan' (company row 104, preliminary report)
+2026-12-15 16:37:20,635 | INFO     | app.pb1 | PB-1 poreski-bilans D3 edited by 'dragan' (company row 104, preliminary report)
+2026-12-15 16:37:20,765 | INFO     | app.pb1 | PB-1 poreski-bilans D110 edited by 'dragan' (company row 104, preliminary report)
+2026-12-15 16:37:20,827 | INFO     | app.pb1 | PB-1 poreski-bilans D111 edited by 'dragan' (company row 104, preliminary report)
+2026-12-15 16:37:20,834 | INFO     | app.tim | Klasa 5 / 6 and 2 Ostvareni iznosi fields of row 104 (2026) written into the preliminary report by 'dragan': 20719667.69 / 99437793.18 (TIM synthetic report)
+2026-12-15 16:37:20,890 | INFO     | app.tim | Klasa 5 / 6 of row 104 (2026) not written into the final report: Konačni izveštaj još nije napravljen.
+INFO:     127.0.0.1:23255 - "POST /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23296 - "GET /api/reporting-years/2026/companies/104/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23299 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23298 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23301 - "GET /api/reporting-years/2026/companies/104/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23303 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23305 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+2026-12-15 16:38:08,776 | WARNING  | app.tim | TIM synthetic report of row 104 (2026) doesn't balance: total balance -5596747.74
+2026-12-15 16:38:08,776 | INFO     | app.tim | TIM synthetic accounts of row 104 (2026) for 'dragan': 95 konta
+INFO:     127.0.0.1:23307 - "GET /api/reporting-years/2026/companies/104/tim-report/synthetic HTTP/1.1" 200 OK
+2026-12-15 16:43:39,471 | INFO     | app.pb1 | PB-1 simulation of row 104 (2026, preliminary) kept by 'dragan': 1 lines, expenses +471330.79, income +0.00
+INFO:     127.0.0.1:23406 - "PUT /api/reporting-years/2026/companies/104/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:43:45,675 | INFO     | app.pb1 | PB-1 simulation of row 104 (2026, preliminary) kept by 'dragan': 2 lines, expenses +521622.11, income +0.00
+INFO:     127.0.0.1:23409 - "PUT /api/reporting-years/2026/companies/104/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:45:03,064 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+2026-12-15 16:45:03,069 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:23427 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23429 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23437 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23439 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23443 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+2026-12-15 16:45:15,307 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'JBNEVENA' (row 104, 2026): empty template, 4 entered
+2026-12-15 16:45:15,308 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'JBNEVENA' (row 104, 2026): empty template, 4 entered
+INFO:     127.0.0.1:23441 - "GET /api/reporting-years/2026/companies/104/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23438 - "GET /api/reporting-years/2026/companies/104/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23445 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+2026-12-15 16:45:15,349 | WARNING  | app.tim | TIM synthetic report of row 104 (2026) doesn't balance: total balance -5596747.74
+2026-12-15 16:45:15,349 | INFO     | app.tim | TIM synthetic accounts of row 104 (2026) for 'dragan': 95 konta
+INFO:     127.0.0.1:23449 - "GET /api/reporting-years/2026/companies/104/tim-report/synthetic HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23451 - "GET /api/reporting-years/2026/companies/104/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23448 - "POST /api/reporting-years/2026/companies/104/tim-report/fill-missing HTTP/1.1" 200 OK
+2026-12-15 16:45:16,099 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'JBNEVENA' (row 104, 2026): empty template, 4 entered
+INFO:     127.0.0.1:23453 - "GET /api/reporting-years/2026/companies/104/pb1/poreski-bilans?sim_expenses=521622.11 HTTP/1.1" 200 OK
+2026-12-15 16:45:25,964 | INFO     | app.tim | TIM report of 'JBNEVENA' (row 104, 2026) requested by 'dragan': synthetic; TIM company a250eeb365ce2e70
+2026-12-15 16:45:26,784 | INFO     | app.tim | TIM report of 'JBNEVENA' (row 104, 2026) stored: synthetic 795 rows
+2026-12-15 16:45:27,000 | INFO     | app.pb1 | PB-1 poreski-bilans C3 edited by 'dragan' (company row 104, preliminary report)
+2026-12-15 16:45:27,061 | INFO     | app.pb1 | PB-1 poreski-bilans D3 edited by 'dragan' (company row 104, preliminary report)
+2026-12-15 16:45:27,124 | INFO     | app.pb1 | PB-1 poreski-bilans D110 edited by 'dragan' (company row 104, preliminary report)
+2026-12-15 16:45:27,185 | INFO     | app.pb1 | PB-1 poreski-bilans D111 edited by 'dragan' (company row 104, preliminary report)
+2026-12-15 16:45:27,191 | INFO     | app.tim | Klasa 5 / 6 and 2 Ostvareni iznosi fields of row 104 (2026) written into the preliminary report by 'dragan': 35009640.28 / 99437793.18 (TIM synthetic report)
+2026-12-15 16:45:27,244 | INFO     | app.tim | Klasa 5 / 6 of row 104 (2026) not written into the final report: Konačni izveštaj još nije napravljen.
+INFO:     127.0.0.1:23455 - "POST /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+2026-12-15 16:45:27,448 | WARNING  | app.tim | TIM synthetic report of row 104 (2026) doesn't balance: total balance -5820153.92
+2026-12-15 16:45:27,448 | INFO     | app.tim | TIM synthetic accounts of row 104 (2026) for 'dragan': 100 konta
+INFO:     127.0.0.1:23468 - "GET /api/reporting-years/2026/companies/104/tim-report/synthetic HTTP/1.1" 200 OK
+2026-12-15 16:45:27,472 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'JBNEVENA' (row 104, 2026): empty template, 4 entered
+INFO:     127.0.0.1:23466 - "GET /api/reporting-years/2026/companies/104/pb1/poreski-bilans?sim_expenses=521622.11 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23465 - "POST /api/reporting-years/2026/companies/104/tim-report/fill-missing HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23474 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23476 - "GET /api/reporting-years/2026/companies/104/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23477 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23479 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23481 - "GET /api/reporting-years/2026/companies/104/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23483 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+2026-12-15 16:45:45,645 | WARNING  | app.tim | TIM synthetic report of row 104 (2026) doesn't balance: total balance -5820153.92
+2026-12-15 16:45:45,646 | INFO     | app.tim | TIM synthetic accounts of row 104 (2026) for 'dragan': 100 konta
+INFO:     127.0.0.1:23485 - "GET /api/reporting-years/2026/companies/104/tim-report/synthetic HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23487 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23489 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23491 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23493 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+2026-12-15 16:46:01,603 | INFO     | app.tim | TIM report of 'JBNEVENA' (row 104, 2026) requested by 'dragan': synthetic; TIM company a250eeb365ce2e70
+2026-12-15 16:46:02,387 | INFO     | app.tim | TIM report of 'JBNEVENA' (row 104, 2026) stored: synthetic 795 rows
+2026-12-15 16:46:02,540 | INFO     | app.pb1 | PB-1 poreski-bilans C3 edited by 'dragan' (company row 104, preliminary report)
+2026-12-15 16:46:02,671 | INFO     | app.pb1 | PB-1 poreski-bilans D3 edited by 'dragan' (company row 104, preliminary report)
+2026-12-15 16:46:02,738 | INFO     | app.pb1 | PB-1 poreski-bilans D110 edited by 'dragan' (company row 104, preliminary report)
+2026-12-15 16:46:02,799 | INFO     | app.pb1 | PB-1 poreski-bilans D111 edited by 'dragan' (company row 104, preliminary report)
+2026-12-15 16:46:02,805 | INFO     | app.tim | Klasa 5 / 6 and 2 Ostvareni iznosi fields of row 104 (2026) written into the preliminary report by 'dragan': 35009640.28 / 99437793.18 (TIM synthetic report)
+2026-12-15 16:46:02,858 | INFO     | app.tim | Klasa 5 / 6 of row 104 (2026) not written into the final report: Konačni izveštaj još nije napravljen.
+INFO:     127.0.0.1:23495 - "POST /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23504 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23503 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23506 - "GET /api/reporting-years/2026/companies/104/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23512 - "GET /api/reporting-years/2026/companies/104/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23509 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23510 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+2026-12-15 16:46:10,296 | WARNING  | app.tim | TIM synthetic report of row 104 (2026) doesn't balance: total balance -5820153.92
+2026-12-15 16:46:10,296 | INFO     | app.tim | TIM synthetic accounts of row 104 (2026) for 'dragan': 100 konta
+INFO:     127.0.0.1:23514 - "GET /api/reporting-years/2026/companies/104/tim-report/synthetic HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23525 - "GET /api/reporting-years/2026/companies/104/tim-report/analytic/4895 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:23527 - "GET /api/reporting-years/2026/companies/104/tim-report/analytic/4895 HTTP/1.1" 404 Not Found
+2026-12-15 16:46:38,704 | INFO     | app.tim | Analytic card of konto 4895 (company year 433, 2026) fetched by 'dragan': 34 entries
+INFO:     127.0.0.1:23529 - "POST /api/reporting-years/2026/companies/104/tim-report/analytic/4895 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23546 - "GET /api/reporting-years/2026/companies/104/tim-report/nalog/IZED00065 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23556 - "GET /api/reporting-years/2026/companies/104/tim-report/nalog/IZED00070 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23562 - "GET /api/reporting-years/2026/companies/104/tim-report/nalog/IZED00077 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23668 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23667 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+2026-12-15 16:54:31,224 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'JBNEVENA' (row 104, 2026): empty template, 4 entered
+INFO:     127.0.0.1:23666 - "GET /api/reporting-years/2026/companies/104/pb1/poreski-bilans?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23672 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23674 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+2026-12-15 16:54:31,354 | WARNING  | app.tim | TIM synthetic report of row 104 (2026) doesn't balance: total balance -5820153.92
+2026-12-15 16:54:31,356 | INFO     | app.tim | TIM synthetic accounts of row 104 (2026) for 'dragan': 100 konta
+INFO:     127.0.0.1:23678 - "GET /api/reporting-years/2026/companies/104/tim-report/synthetic HTTP/1.1" 200 OK
+2026-12-15 16:54:31,520 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'JBNEVENA' (row 104, 2026): empty template, 4 entered
+INFO:     127.0.0.1:23670 - "GET /api/reporting-years/2026/companies/104/pb1/poreski-bilans?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23680 - "GET /api/reporting-years/2026/companies/104/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23676 - "POST /api/reporting-years/2026/companies/104/tim-report/fill-missing HTTP/1.1" 200 OK
+2026-12-15 16:54:32,411 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'JBNEVENA' (row 104, 2026): empty template, 4 entered
+INFO:     127.0.0.1:23682 - "GET /api/reporting-years/2026/companies/104/pb1/poreski-bilans?report=preliminary&sim_expenses=521622.11 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61147 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61145 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61150 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61151 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61157 - "GET /api/reporting-years/2026/companies/104/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61156 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61155 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61159 - "GET /api/reporting-years/2026/companies/104/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61161 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61163 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+2026-12-15 16:55:41,954 | WARNING  | app.tim | TIM synthetic report of row 104 (2026) doesn't balance: total balance -5820153.92
+2026-12-15 16:55:41,954 | INFO     | app.tim | TIM synthetic accounts of row 104 (2026) for 'dragan': 100 konta
+INFO:     127.0.0.1:61165 - "GET /api/reporting-years/2026/companies/104/tim-report/synthetic HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61184 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61185 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61189 - "GET /api/reporting-years/2026/companies/104/info HTTP/1.1" 200 OK
+2026-12-15 16:56:51,219 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'JBNEVENA' (row 104, 2026): empty template, 4 entered
+INFO:     127.0.0.1:61181 - "GET /api/reporting-years/2026/companies/104/pb1/poreski-bilans?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61191 - "GET /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+2026-12-15 16:56:51,246 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'JBNEVENA' (row 104, 2026): empty template, 4 entered
+INFO:     127.0.0.1:61187 - "GET /api/reporting-years/2026/companies/104/pb1/poreski-bilans?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 16:56:51,294 | WARNING  | app.tim | TIM synthetic report of row 104 (2026) doesn't balance: total balance -5820153.92
+2026-12-15 16:56:51,294 | INFO     | app.tim | TIM synthetic accounts of row 104 (2026) for 'dragan': 100 konta
+INFO:     127.0.0.1:61195 - "GET /api/reporting-years/2026/companies/104/tim-report/synthetic HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61197 - "GET /api/reporting-years/2026/companies/104/pb1-simulation/lines?report=preliminary HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61193 - "POST /api/reporting-years/2026/companies/104/tim-report/fill-missing HTTP/1.1" 200 OK
+2026-12-15 16:56:52,035 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'JBNEVENA' (row 104, 2026): empty template, 4 entered
+INFO:     127.0.0.1:61199 - "GET /api/reporting-years/2026/companies/104/pb1/poreski-bilans?report=preliminary&sim_expenses=521622.11 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61343 - "GET /api/reporting-years/2026/companies/104/tim-report/konto-choice/poreski-bilans/129/D HTTP/1.1" 200 OK
+2026-12-15 17:06:19,303 | INFO     | app.pb1 | PB-1 poreski-bilans G129 edited by 'dragan' (all companies)
+INFO:     127.0.0.1:61348 - "PUT /api/reporting-years/2026/companies/104/pb1/poreski-bilans/cells/G/129?report=preliminary HTTP/1.1" 200 OK
+2026-12-15 17:06:19,455 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'JBNEVENA' (row 104, 2026): empty template, 4 entered
+INFO:     127.0.0.1:61350 - "GET /api/reporting-years/2026/companies/104/pb1/poreski-bilans?report=preliminary&sim_expenses=521622.11 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61352 - "GET /api/reporting-years/2026/companies/104/tim-report/konto-choice/poreski-bilans/129/D HTTP/1.1" 200 OK
+2026-12-15 17:06:31,429 | INFO     | app.tim | TIM report of 'JBNEVENA' (row 104, 2026) requested by 'dragan': synthetic; TIM company a250eeb365ce2e70
+2026-12-15 17:06:33,189 | INFO     | app.tim | TIM report of 'JBNEVENA' (row 104, 2026) stored: synthetic 800 rows
+2026-12-15 17:06:33,343 | INFO     | app.pb1 | PB-1 poreski-bilans C3 edited by 'dragan' (company row 104, preliminary report)
+2026-12-15 17:06:33,411 | INFO     | app.pb1 | PB-1 poreski-bilans D3 edited by 'dragan' (company row 104, preliminary report)
+2026-12-15 17:06:33,545 | INFO     | app.pb1 | PB-1 poreski-bilans D110 edited by 'dragan' (company row 104, preliminary report)
+2026-12-15 17:06:33,617 | INFO     | app.pb1 | PB-1 poreski-bilans D111 edited by 'dragan' (company row 104, preliminary report)
+2026-12-15 17:06:33,687 | INFO     | app.pb1 | PB-1 poreski-bilans D129 edited by 'dragan' (company row 104, preliminary report)
+2026-12-15 17:06:33,693 | INFO     | app.tim | Klasa 5 / 6 and 3 Ostvareni iznosi fields of row 104 (2026) written into the preliminary report by 'dragan': 37193751.45 / 99437793.18 (TIM synthetic report)
+2026-12-15 17:06:33,743 | INFO     | app.tim | Klasa 5 / 6 of row 104 (2026) not written into the final report: Konačni izveštaj još nije napravljen.
+2026-12-15 17:06:34,737 | INFO     | app.tim | Analytic card of konto 4895 (company year 433, 2026) fetched by 'dragan': 33 entries
+INFO:     127.0.0.1:61354 - "POST /api/reporting-years/2026/companies/104/tim-report HTTP/1.1" 200 OK
+2026-12-15 17:06:34,902 | WARNING  | app.tim | TIM synthetic report of row 104 (2026) doesn't balance: total balance -5820153.92
+2026-12-15 17:06:34,902 | INFO     | app.tim | TIM synthetic accounts of row 104 (2026) for 'dragan': 101 konta
+INFO:     127.0.0.1:61366 - "GET /api/reporting-years/2026/companies/104/tim-report/synthetic HTTP/1.1" 200 OK
+2026-12-15 17:06:34,972 | INFO     | app.pb1 | PB-1 preliminary poreski-bilans for 'JBNEVENA' (row 104, 2026): empty template, 5 entered
+INFO:     127.0.0.1:61365 - "GET /api/reporting-years/2026/companies/104/pb1/poreski-bilans?report=preliminary&sim_expenses=521622.11 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61364 - "POST /api/reporting-years/2026/companies/104/tim-report/fill-missing HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61368 - "GET /api/reporting-years/2026/companies/104/tim-report/konto-choice/poreski-bilans/130/D HTTP/1.1" 200 OK
+2026-12-15 17:16:34,522 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:61525 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+2026-12-15 17:16:34,587 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:61527 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61534 - "GET /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61535 - "GET /api/reporting-years/2026/companies/125/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61540 - "GET /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61542 - "GET /api/reporting-years/2026/companies/125/info HTTP/1.1" 200 OK
+2026-12-15 17:16:39,701 | INFO     | app.pb1 | PB-1 final poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:61537 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans HTTP/1.1" 200 OK
+2026-12-15 17:16:39,728 | INFO     | app.pb1 | PB-1 final poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+2026-12-15 17:16:39,739 | INFO     | app.tim | TIM synthetic accounts of row 125 (2026) for 'dragan': 120 konta
+INFO:     127.0.0.1:61531 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61546 - "GET /api/reporting-years/2026/companies/125/tim-report/synthetic HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61548 - "GET /api/reporting-years/2026/companies/125/pb1-simulation/lines?report=final HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61545 - "POST /api/reporting-years/2026/companies/125/tim-report/fill-missing HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61552 - "GET /api/reporting-years/2026/companies/125/pb1-submission/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61561 - "GET /api/reporting-years/2026/companies/125/pb1-submission/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61550 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing/order HTTP/1.1" 200 OK
+2026-12-15 17:16:53,678 | INFO     | app.tim_closing | Closing of classes 5 / 6, row 125 (2026): order OK00033 exists
+INFO:     127.0.0.1:61554 - "GET /api/reporting-years/2026/companies/125/tim-closing HTTP/1.1" 200 OK
+2026-12-15 17:16:55,095 | INFO     | app.year_closing | Year closing of row 125 (2026) for 'dragan': book 832571.03, tax 129583.64, net 702987.39 (order)
+INFO:     127.0.0.1:61556 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61566 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing/order HTTP/1.1" 200 OK
+2026-12-15 17:16:57,976 | INFO     | app.tim_closing | Closing of classes 5 / 6, row 125 (2026): order OK00033 exists
+INFO:     127.0.0.1:61570 - "GET /api/reporting-years/2026/companies/125/tim-closing HTTP/1.1" 200 OK
+2026-12-15 17:16:59,346 | INFO     | app.year_closing | Year closing of row 125 (2026) for 'dragan': book 832571.03, tax 129583.64, net 702987.39 (order)
+INFO:     127.0.0.1:61575 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61581 - "GET /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61584 - "GET /api/reporting-years/2026/companies/125/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61588 - "GET /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+2026-12-15 17:17:06,719 | INFO     | app.pb1 | PB-1 final poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:61582 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=final HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61590 - "GET /api/reporting-years/2026/companies/125/info HTTP/1.1" 200 OK
+2026-12-15 17:17:06,744 | INFO     | app.pb1 | PB-1 final poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:61586 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=final HTTP/1.1" 200 OK
+2026-12-15 17:17:06,762 | INFO     | app.tim | TIM synthetic accounts of row 125 (2026) for 'dragan': 120 konta
+INFO:     127.0.0.1:61594 - "GET /api/reporting-years/2026/companies/125/tim-report/synthetic HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61596 - "GET /api/reporting-years/2026/companies/125/pb1-simulation/lines?report=final HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61593 - "POST /api/reporting-years/2026/companies/125/tim-report/fill-missing HTTP/1.1" 200 OK
+2026-12-15 17:17:15,145 | INFO     | app.pb1 | PB-1 PDF for 'FER VREDNOST' (row 125, 2026) by 'dragan': 69932 bytes
+INFO:     127.0.0.1:61601 - "GET /api/reporting-years/2026/companies/125/pb1-pdf?inline=true&report=final HTTP/1.1" 200 OK
+2026-12-15 17:17:16,183 | INFO     | app.pb1 | PB-1 PDF for 'FER VREDNOST' (row 125, 2026) by 'dragan': 69932 bytes
+INFO:     127.0.0.1:61603 - "GET /api/reporting-years/2026/companies/125/pb1-pdf?inline=true&report=final HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61664 - "GET /api/reporting-years/2026/companies/125/pb1-submission/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61673 - "GET /api/reporting-years/2026/companies/125/pb1-submission/overview HTTP/1.1" 200 OK
+2026-12-15 17:21:49,154 | INFO     | app.tim_closing | Closing of classes 5 / 6, row 125 (2026): order OK00033 exists
+INFO:     127.0.0.1:61666 - "GET /api/reporting-years/2026/companies/125/tim-closing HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61669 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing/order HTTP/1.1" 200 OK
+2026-12-15 17:21:51,994 | INFO     | app.year_closing | Year closing of row 125 (2026) for 'dragan': book 832571.03, tax 129583.64, net 702987.39 (order)
+INFO:     127.0.0.1:61667 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing HTTP/1.1" 200 OK
+2026-12-15 17:21:53,425 | INFO     | app.tim_closing | Closing of classes 5 / 6, row 125 (2026): order OK00033 exists
+INFO:     127.0.0.1:61676 - "GET /api/reporting-years/2026/companies/125/tim-closing HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61679 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing/order HTTP/1.1" 200 OK
+2026-12-15 17:21:56,268 | INFO     | app.year_closing | Year closing of row 125 (2026) for 'dragan': book 832571.03, tax 129583.64, net 702987.39 (order)
+INFO:     127.0.0.1:61684 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61752 - "GET /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61754 - "GET /api/reporting-years/2026/companies/125/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61761 - "GET /api/reporting-years/2026/companies/125/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61759 - "GET /api/reporting-years/2026/companies/125/tim-report HTTP/1.1" 200 OK
+2026-12-15 17:25:32,330 | INFO     | app.pb1 | PB-1 final poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:61755 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=final HTTP/1.1" 200 OK
+2026-12-15 17:25:32,350 | INFO     | app.pb1 | PB-1 final poreski-bilans for 'FER VREDNOST' (row 125, 2026): empty template, 14 entered
+INFO:     127.0.0.1:61757 - "GET /api/reporting-years/2026/companies/125/pb1/poreski-bilans?report=final HTTP/1.1" 200 OK
+2026-12-15 17:25:32,368 | INFO     | app.tim | TIM synthetic accounts of row 125 (2026) for 'dragan': 120 konta
+INFO:     127.0.0.1:61763 - "GET /api/reporting-years/2026/companies/125/tim-report/synthetic HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61767 - "GET /api/reporting-years/2026/companies/125/pb1-simulation/lines?report=final HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61765 - "POST /api/reporting-years/2026/companies/125/tim-report/fill-missing HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61826 - "GET /api/reporting-years/2026/companies/125/pb1-submission/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61836 - "GET /api/reporting-years/2026/companies/125/pb1-submission/overview HTTP/1.1" 200 OK
+2026-12-15 17:29:43,414 | INFO     | app.tim_closing | Closing of classes 5 / 6, row 125 (2026): order OK00033 exists
+INFO:     127.0.0.1:61828 - "GET /api/reporting-years/2026/companies/125/tim-closing HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61831 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing/order HTTP/1.1" 200 OK
+2026-12-15 17:29:46,234 | INFO     | app.year_closing | Year closing of row 125 (2026) for 'dragan': book 832571.03, tax 129583.64, net 702987.39 (order)
+INFO:     127.0.0.1:61830 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing HTTP/1.1" 200 OK
+2026-12-15 17:29:47,679 | INFO     | app.tim_closing | Closing of classes 5 / 6, row 125 (2026): order OK00033 exists
+INFO:     127.0.0.1:61838 - "GET /api/reporting-years/2026/companies/125/tim-closing HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61844 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing/order HTTP/1.1" 200 OK
+2026-12-15 17:29:50,454 | INFO     | app.year_closing | Year closing of row 125 (2026) for 'dragan': book 832571.03, tax 129583.64, net 702987.39 (order)
+INFO:     127.0.0.1:61847 - "GET /api/reporting-years/2026/companies/125/pb1-submission/year-closing HTTP/1.1" 200 OK
+INFO:     127.0.0.1:13614 - "GET /api/auth/me HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:13616 - "GET /api/auth/me HTTP/1.1" 401 Unauthorized
+2026-12-16 10:25:55,846 | INFO     | app.auth | User 'luka' logged in
+INFO:     127.0.0.1:13618 - "POST /api/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:13620 - "GET /api/reporting-years HTTP/1.1" 200 OK
+INFO:     127.0.0.1:13622 - "GET /api/reporting-years HTTP/1.1" 200 OK
+2026-12-16 10:25:56,258 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
+INFO:     127.0.0.1:13624 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK

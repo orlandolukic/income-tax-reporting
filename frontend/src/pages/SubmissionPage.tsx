@@ -9,14 +9,20 @@ import {
   Check,
   CircleDashed,
   FileSignature,
+  Info,
   Landmark,
   Loader2,
+  Lock,
+  ReceiptText,
   Repeat,
   Send,
+  UserRound,
   Wallet,
 } from "lucide-react";
 import { useAuth } from "@/auth/AuthContext";
 import { YearBadge } from "@/components/CompanySteps";
+import { GpdgStep } from "@/components/SubmissionGpdg";
+import { TaxTotalStep } from "@/components/SubmissionTaxTotal";
 import { HeaderSlotContent } from "@/components/HeaderSearch";
 import { ClosingStep, type Closing } from "@/components/SubmissionClosing";
 import {
@@ -59,6 +65,8 @@ const logger = getLogger("SubmissionPage");
  */
 type StepKey =
   | "pregled"
+  | "gpdg"
+  | "ukupan-porez"
   | "zatvaranje-klasa"
   | "zatvaranje-godine"
   | "preknjizenje"
@@ -71,6 +79,7 @@ type Step = {
   label: string;
   description: string;
   icon: typeof Landmark;
+  pending?: boolean; // not implemented yet: can't be finished, so it doesn't lock the steps after it
   cardDescription?: boolean; // false: the description only in the step list, not in the card (user, 2026-12-14)
 };
 
@@ -82,6 +91,23 @@ function steps(formType: string): Step[] {
       description: "Bruto dobit, poreska osnovica, porez, akontacija",
       icon: Calculator,
     },
+    // Only PPDG-1S companies (user, 2026-12-15): the person's yearly income tax.
+    ...(formType === "PPDG-1S"
+      ? [
+          {
+            key: "gpdg" as const,
+            label: "GPDG",
+            description: "Godišnji porez na dohodak građana",
+            icon: UserRound,
+          },
+          {
+            key: "ukupan-porez" as const,
+            label: "Ukupna obaveza za porez",
+            description: "Specifikacija: PPDG-1S i GPDG",
+            icon: ReceiptText,
+          },
+        ]
+      : []),
     {
       key: "zatvaranje-klasa",
       label: "Zatvaranje klasa 5 i 6",
@@ -100,18 +126,21 @@ function steps(formType: string): Step[] {
       label: "Preknjiženje u narednoj godini",
       description: "Preuzimanje početnog stanja",
       icon: Repeat,
+      pending: true,
     },
     {
       key: "obaveza",
       label: "Iznos za plaćanje poreza",
       description: "Obaveza za porez",
       icon: Wallet,
+      pending: true,
     },
     {
       key: "podnosenje",
       label: `Podnošenje ${formType}`,
       description: "Predaja poreske prijave",
       icon: Send,
+      pending: true,
     },
     {
       key: "potpisivanje",
@@ -129,7 +158,15 @@ type Figure = {
   final: number | null;
 };
 
+type AdvancePart = {
+  key: "business" | "capital";
+  line: number;
+  amount: number;
+  tax: number;
+  advance: number;
+};
 type Overview = {
+  advance_parts: AdvancePart[];
   year: number;
   row: number;
   company: string;
@@ -143,6 +180,8 @@ type Overview = {
   gfi_done: boolean;
   final_created: boolean;
   final_done: boolean;
+  tax_total_done?: boolean; // PPDG-1S: step "Ukupna obaveza za porez" finished the same way
+  gpdg_done?: boolean; // PPDG-1S: step "GPDG" finished with "Sledeći korak"
   overview_done?: boolean; // step 1 "Pregled" reviewed: "Sledeći korak" clicked on it
   submitted_at?: string | null;
 };
@@ -283,6 +322,8 @@ export default function SubmissionPage() {
       ? data?.overview_done === true ||
         (
           [
+            "gpdg",
+            "ukupan-porez",
             "zatvaranje-klasa",
             "zatvaranje-godine",
             "preknjizenje",
@@ -291,13 +332,17 @@ export default function SubmissionPage() {
             "potpisivanje",
           ] as const
         ).some((k) => done(k))
-      : key === "zatvaranje-klasa"
-        ? closingDone === true
-        : key === "zatvaranje-godine"
-          ? yearOrder?.exists === true
-          : key === "potpisivanje"
-            ? Boolean(data?.submitted_at)
-            : false;
+      : key === "gpdg"
+        ? data?.gpdg_done === true
+        : key === "ukupan-porez"
+          ? data?.tax_total_done === true
+          : key === "zatvaranje-klasa"
+            ? closingDone === true
+            : key === "zatvaranje-godine"
+              ? yearOrder?.exists === true
+              : key === "potpisivanje"
+                ? Boolean(data?.submitted_at)
+                : false;
 
   const formType = data?.form_label === "PPDG-1S" ? "PPDG-1S" : "PDP";
   const list = steps(formType);
@@ -315,6 +360,31 @@ export default function SubmissionPage() {
     ? ([...list].reverse().find((s) => done(s.key))?.key ?? "pregled")
     : null;
   const choosing = !params.step;
+  // A step opens only when every step before it is finished (user, 2026-12-15); a finished step
+  // can always be opened. `blocker`: the index of the first unfinished step before it, or -1.
+  const blocker = (i: number) =>
+    done(list[i].key)
+      ? -1
+      : list.findIndex((s, j) => j < i && !s.pending && !done(s.key));
+  const blockedText = (i: number) =>
+    `Najpre završite korak ${blocker(i) + 1}. ${list[blocker(i)].label}.`;
+  // The statuses were read once (a later "Osveži" doesn't close the step that is open).
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (statusKnown) setReady(true);
+  }, [statusKnown]);
+  const canOpen = (i: number) => i === 0 || (ready && blocker(i) < 0);
+  // A locked step opened by its address: the step that has to be finished first.
+  const redirectTo =
+    !choosing && statusKnown && blocker(index) >= 0
+      ? list[blocker(index)].key
+      : null;
+  useEffect(() => {
+    if (redirectTo)
+      navigate(`/companies/${year}/${row}/predaja/${redirectTo}`, {
+        replace: true,
+      });
+  }, [redirectTo, navigate, year, row]);
   useEffect(() => {
     if (choosing && lastDone)
       navigate(`/companies/${year}/${row}/predaja/${lastDone}`, {
@@ -331,19 +401,39 @@ export default function SubmissionPage() {
   const stepLoading = (key: StepKey) =>
     key === "pregled"
       ? !data && !error
-      : key === "zatvaranje-klasa"
-        ? closingChecking || Boolean(busy.closing)
-        : key === "zatvaranje-godine"
-          ? yearOrderChecking ||
-            yearRealLoading ||
-            Boolean(busy.year) ||
-            Boolean(busy["year-order"])
-          : false;
+      : key === "gpdg"
+        ? Boolean(busy.gpdg) || Boolean(busy["gpdg-wage"])
+        : key === "ukupan-porez"
+          ? Boolean(busy["tax-total"])
+          : key === "zatvaranje-klasa"
+            ? closingChecking || Boolean(busy.closing)
+            : key === "zatvaranje-godine"
+              ? yearOrderChecking ||
+                yearRealLoading ||
+                Boolean(busy.year) ||
+                Boolean(busy["year-order"])
+              : false;
   const stepUrl = (key: StepKey) => `/companies/${year}/${row}/predaja/${key}`;
 
   // "Sledeći korak" on step 1 "Pregled" marks it as reviewed (its checkmark, kept in the database;
   // user, 2026-12-14), then goes on.
+  // "GPDG" is finished the same way (user, 2026-12-15): the step saves its input and is marked.
+  // So is "Ukupna obaveza za porez" after it.
+  const taxTotalFinish = useRef<(() => Promise<boolean>) | null>(null);
+  const gpdgFinish = useRef<(() => Promise<boolean>) | null>(null);
+  const finishedByNext =
+    step.key === "pregled" ||
+    step.key === "gpdg" ||
+    step.key === "ukupan-porez";
   const goNext = async () => {
+    if (step.key === "gpdg" && gpdgFinish.current) {
+      if (!(await gpdgFinish.current())) return; // the step shows why
+      setData((d) => d && { ...d, gpdg_done: true });
+    }
+    if (step.key === "ukupan-porez" && taxTotalFinish.current) {
+      if (!(await taxTotalFinish.current())) return;
+      setData((d) => d && { ...d, tax_total_done: true });
+    }
     if (step.key === "pregled" && data && !data.overview_done) {
       try {
         const res = await fetch(`${base}/pb1-submission/overview-done`, {
@@ -353,13 +443,20 @@ export default function SubmissionPage() {
           expired.current();
           return;
         }
-        if (res.ok) setData({ ...data, overview_done: true });
-        else
+        if (!res.ok) {
+          // Not marked as finished: the next step stays locked.
           logger.warning(
             `Marking the overview as reviewed: HTTP ${res.status}`,
           );
+          setError(`Greška na serveru (HTTP ${res.status}).`);
+          return;
+        }
+        setData({ ...data, overview_done: true });
+        setError(null);
       } catch (err) {
         logger.warning("Marking the overview as reviewed failed", err);
+        setError("Nema veze sa serverom. Pokušajte ponovo.");
+        return;
       }
     }
     navigate(stepUrl(list[index + 1].key));
@@ -423,7 +520,7 @@ export default function SubmissionPage() {
       )}
 
       <div className="grid gap-4 md:grid-cols-[17rem_minmax(0,1fr)]">
-        {/* The seven steps. */}
+        {/* The steps: seven, PPDG-1S nine (GPDG, the total tax). */}
         <nav
           aria-label="Koraci predaje"
           className="bg-muted/60 flex flex-col gap-1 rounded-xl border p-2 shadow-sm md:min-h-[calc(100svh-7.5rem)]"
@@ -431,18 +528,17 @@ export default function SubmissionPage() {
           {list.map((s, i) => {
             const current = !choosing && i === index;
             const Icon = s.icon;
-            return (
-              <Link
-                key={s.key}
-                to={stepUrl(s.key)}
-                aria-current={current ? "step" : undefined}
-                className={cn(
-                  "flex items-start gap-3 rounded-md border px-3 py-2 text-sm",
-                  current
-                    ? "border-brand/50 bg-card shadow-sm"
-                    : "hover:bg-card/70 border-transparent",
-                )}
-              >
+            const open = current || canOpen(i);
+            const className = cn(
+              "flex items-start gap-3 rounded-md border px-3 py-2 text-sm",
+              current
+                ? "border-brand/50 bg-card shadow-sm"
+                : "border-transparent",
+              !current && open && "hover:bg-card/70",
+              !open && "cursor-not-allowed opacity-60",
+            );
+            const content = (
+              <>
                 <span
                   className={cn(
                     "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
@@ -461,8 +557,10 @@ export default function SubmissionPage() {
                     />
                   ) : done(s.key) ? (
                     <Check className="size-3.5" strokeWidth={3} />
-                  ) : (
+                  ) : open ? (
                     i + 1
+                  ) : (
+                    <Lock className="size-3" aria-label="Zaključano" />
                   )}
                 </span>
                 <span className="flex min-w-0 flex-col">
@@ -481,7 +579,26 @@ export default function SubmissionPage() {
                     </span>
                   )}
                 </span>
+              </>
+            );
+            return open ? (
+              <Link
+                key={s.key}
+                to={stepUrl(s.key)}
+                aria-current={current ? "step" : undefined}
+                className={className}
+              >
+                {content}
               </Link>
+            ) : (
+              <div
+                key={s.key}
+                aria-disabled="true"
+                title={ready ? blockedText(i) : "Provera završenih koraka…"}
+                className={className}
+              >
+                {content}
+              </div>
             );
           })}
         </nav>
@@ -514,10 +631,29 @@ export default function SubmissionPage() {
               )}
             </CardHeader>
             <CardContent>
-              {(!data && !error) || choosing ? (
+              {(!data && !error) ||
+              choosing ||
+              (index > 0 && !ready) ||
+              redirectTo ? (
                 <WaitingScreen labels={busyLabels} />
               ) : data && step.key === "pregled" ? (
                 <OverviewStep data={data} />
+              ) : step.key === "gpdg" ? (
+                <GpdgStep
+                  year={year}
+                  row={row}
+                  finishRef={gpdgFinish}
+                  titleSlot={titleSlot}
+                  onBusy={reportBusy}
+                />
+              ) : step.key === "ukupan-porez" ? (
+                <TaxTotalStep
+                  year={year}
+                  row={row}
+                  finishRef={taxTotalFinish}
+                  titleSlot={titleSlot}
+                  onBusy={reportBusy}
+                />
               ) : step.key === "zatvaranje-klasa" ? (
                 <ClosingStep
                   year={year}
@@ -527,7 +663,7 @@ export default function SubmissionPage() {
                   onBusy={reportBusy}
                   deleteBlocked={
                     yearOrder?.exists
-                      ? `Najpre obrišite nalog ${yearOrder.document} (korak 3).`
+                      ? `Najpre obrišite nalog ${yearOrder.document} (korak „Zatvaranje tekuće godine“).`
                       : null
                   }
                   cached={closing}
@@ -603,12 +739,21 @@ export default function SubmissionPage() {
             <Button
               size="lg"
               className="bg-brand text-brand-foreground hover:bg-brand/90 h-auto min-w-0 flex-1 justify-end gap-3 py-2 shadow-md sm:flex-none"
-              disabled={index === list.length - 1}
+              // "Sledeći korak" on Pregled, GPDG and the total tax is what finishes them, so it is never locked there.
+              disabled={
+                index === list.length - 1 ||
+                (finishedByNext ? !data : !canOpen(index + 1))
+              }
               onClick={() => void goNext()}
             >
               <span className="flex min-w-0 flex-col items-end text-end">
                 <span className="text-xs font-normal opacity-85">
-                  Sledeći korak
+                  {!finishedByNext &&
+                  index < list.length - 1 &&
+                  ready &&
+                  !canOpen(index + 1)
+                    ? `Najpre završite korak ${blocker(index + 1) + 1}`
+                    : "Sledeći korak"}
                 </span>
                 <span className="font-semibold whitespace-normal">
                   {index < list.length - 1
@@ -698,6 +843,100 @@ function PendingStep() {
   );
 }
 
+/**
+ * Why next year's monthly advance can differ from tax / months (user, 2026-12-15): the tax is due on
+ * the regular business profit and the capital gain, the advance is based on the business profit only.
+ */
+function AdvanceExplanation({
+  data,
+  ratePercent,
+  months,
+  tax,
+  advance,
+}: {
+  data: Overview;
+  ratePercent: number;
+  months: number;
+  tax: number;
+  advance: number;
+}) {
+  const business = data.advance_parts.find((p) => p.key === "business");
+  const capital = data.advance_parts.find((p) => p.key === "capital");
+  if (!business || !capital) return null;
+  const next = `${data.year + 1}. godinu`;
+  const hasBusiness = business.amount > 0;
+  const hasCapital = capital.amount > 0;
+  const summary =
+    hasCapital && !hasBusiness
+      ? `Postoji kapitalni dobitak, ali nema redovne dobiti: porez na kapitalni dobitak se plaća, a mesečna akontacija za ${next} je 0,00.`
+      : hasCapital
+        ? `Porez se plaća i na redovnu dobit i na kapitalni dobitak, a akontacija za ${next} se računa samo na redovnu dobit.`
+        : hasBusiness
+          ? `Nema kapitalnog dobitka, pa se akontacija za ${next} računa na ceo iznos poreza.`
+          : `Nema ni redovne dobiti ni kapitalnog dobitka: porez i akontacija za ${next} su 0,00.`;
+  const rows = [
+    { label: `Redovna dobit (red. br. ${business.line})`, ...business },
+    { label: `Kapitalni dobitak (red. br. ${capital.line})`, ...capital },
+  ];
+  return (
+    <section className="border-brand/30 bg-brand/5 flex flex-col gap-3 rounded-lg border p-4">
+      <div className="flex gap-3">
+        <Info className="text-brand mt-0.5 size-5 shrink-0" />
+        <div className="flex flex-col gap-1 text-sm">
+          <h3 className="font-semibold">
+            Akontacija poreza za {data.year + 1}. godinu
+          </h3>
+          <p className="font-medium">{summary}</p>
+          <p className="text-muted-foreground">
+            Kapitalni dobitak je jednokratan prihod: porez na njega se plaća
+            jednom, po godišnjem obračunu, i ne ulazi u akontacije. Mesečna
+            akontacija = {ratePercent}% redovne dobiti / {months} (meseci
+            poslovanja).
+          </p>
+        </div>
+      </div>
+      <div className="bg-card overflow-auto rounded-md border">
+        <table className="w-full text-sm">
+          <thead className="bg-muted">
+            <tr className="[&_th]:border-r [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium [&_th:last-child]:border-r-0">
+              <th className="text-start">Osnov</th>
+              <th className="text-end">Iznos</th>
+              <th className="text-end">Porez ({ratePercent}%)</th>
+              <th className="text-end">Mesečna akontacija</th>
+            </tr>
+          </thead>
+          <tbody className="[&_td]:border-r [&_td]:px-3 [&_td]:py-2 [&_td:last-child]:border-r-0">
+            {rows.map((r) => (
+              <tr key={r.key} className="border-t">
+                <td>{r.label}</td>
+                <td className="text-end tabular-nums">
+                  {formatAmount(r.amount)}
+                </td>
+                <td className="text-end tabular-nums">{formatAmount(r.tax)}</td>
+                <td className="text-end tabular-nums">
+                  {r.key === "capital" ? (
+                    <span className="text-muted-foreground">ne ulazi</span>
+                  ) : (
+                    formatAmount(r.advance)
+                  )}
+                </td>
+              </tr>
+            ))}
+            <tr className="border-t font-semibold">
+              <td>Ukupno</td>
+              <td className="text-end tabular-nums">
+                {formatAmount(business.amount + capital.amount)}
+              </td>
+              <td className="text-end tabular-nums">{formatAmount(tax)}</td>
+              <td className="text-end tabular-nums">{formatAmount(advance)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 /** Step 1: where the reports stand and their key figures (the final report next to the preliminary one). */
 function OverviewStep({ data }: { data: Overview }) {
   const figure = (key: string) => data.figures.find((f) => f.key === key);
@@ -731,7 +970,7 @@ function OverviewStep({ data }: { data: Overview }) {
       {
         key: "advance",
         label: "Mesečna akontacija",
-        hint: `Porez / ${main(figure("months")) ?? 12} meseci`,
+        hint: `Samo na redovnu dobit, za ${data.year + 1}. godinu`,
       },
     ];
   const states: { label: string; done: boolean }[] = [
@@ -792,6 +1031,14 @@ function OverviewStep({ data }: { data: Overview }) {
           </div>
         ))}
       </div>
+
+      <AdvanceExplanation
+        data={data}
+        ratePercent={ratePercent}
+        months={main(figure("months")) ?? 12}
+        tax={main(figure("tax")) ?? 0}
+        advance={main(figure("advance")) ?? 0}
+      />
 
       <div className="overflow-auto rounded-md border">
         <table className="w-full text-sm">

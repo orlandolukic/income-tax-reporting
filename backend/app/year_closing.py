@@ -216,7 +216,7 @@ def year_closing(year: int, row: int, user: str, book: float | None = None, tax:
                 d, p = class_seven.get(konto, (0.0, 0.0))
                 class_seven[konto] = (d + item.duguje, p + item.potrazuje)
     else:
-        note = note or "Nalog ZAT_KL_56 (korak 2) ne postoji: na 7100 je knjigovodstveni rezultat PB-1 obrasca."
+        note = note or "Nalog ZAT_KL_56 (korak „Zatvaranje klasa 5 i 6“) ne postoji: na 7100 je knjigovodstveni rezultat PB-1 obrasca."
         accounting = figure("accounting")
         class_seven["7100"] = (max(-accounting, 0.0), max(accounting, 0.0))
     _, real_book = build_closing(class_seven, real_tax)
@@ -322,7 +322,7 @@ def make_year_order(year: int, row: int, request: YearOrderIn, user: str) -> Yea
     closing = year_closing(year, row, user)
     if closing.source != "order":
         raise TimError(status.HTTP_409_CONFLICT,
-                       "Nalog ZAT_KL_56 (korak 2) ne postoji: najpre zatvorite klase 5 i 6, pa napravite ovaj nalog.")
+                       "Nalog ZAT_KL_56 (korak „Zatvaranje klasa 5 i 6“) ne postoji: najpre zatvorite klase 5 i 6, pa napravite ovaj nalog.")
     items = [item for step in closing.steps for item in step.items]
     if not items:
         raise TimError(status.HTTP_409_CONFLICT, "Nalog nema stavki: na klasi 7 nema salda za zatvaranje.")

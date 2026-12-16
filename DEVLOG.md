@@ -1993,3 +1993,77 @@ User: lines 59-62 formatted as XX.XXX,XX RSD; nothing in their Priznati iznosi.
 - Predaja izveštaja: while the step statuses are read (and the last finished step is chosen), the card shows a moving waiting screen instead of the skeleton (user): `WaitingScreen`: a large spinner, one message at a time in random order (what is loading now plus a few fixed ones, e.g. "Sabiram klase 5 i 6"), each sliding in from below every 1,7 s with a shine moving along the text, and three bouncing dots, on a soft brand gradient; keyframes `waiting-slide-in` / `waiting-shine` / `waiting-dot` in index.css (tokens only, still with reduced motion). `npx tsc -p .` and a build pass.
 - Predaja izveštaja: TiM ERP is no longer asked on every step change (user): the page is one route (`/predaja/:step?` in App.tsx), so changing the step keeps it, and it reads once, when Predaja is entered: the overview, step 2's closing overview (`GET .../tim-closing`, instead of `/status`), step 3's real year closing (`GET .../year-closing`) and the order ZAT_GOD. The steps get these copies (`ClosingStep cached` / `onData`, `YearClosingStep cachedReal` / `onReal` / `realPending`) and read again only on their buttons: step 2 "Osveži pregled", making, deleting; step 3 a new "Osveži" on Pregled (title row) and "Osveži" of the order; a simulation still asks the backend. When step 2 makes or deletes ZAT_KL_56, step 3's real data is read again (it is computed from it). Entering Predaja again (from the form) reads everything anew. `npx tsc -p .` and a build pass.
 
+---
+
+## 2026-12-15: Section subtotals removed, capital gains from the sale of property
+
+### Completed
+- Poreski bilans, both forms: the shaded section headings (I, II, III, IV, VII, VIII) no longer compute or show a subtotal in Prekoracenje (user). Display only: the tax base never read them.
+- Capital gains / losses in Ostvareni iznosi are taken from the sale of property (user): PPDG-1S line 55 = line 3, line 56 = line 4; PDP line 63 = line 4, line 64 = line 5. Computed, read-only (user's choice).
+- PDF report: follows both (no subtotals, the new values); built for one PDP and one PPDG-1S company.
+- Checked: all 330 company years (every report, three tabs) compared before and after on a read-only connection: only these cells and what depends on them changed. `npx tsc -p .` passes. Not checked in the browser.
+
+### Changes
+- Removed: `SECTION_SUBTOTALS`, `SUBTOTALS`, `section_shown`, `subtotal_rows`, the cell flag `subtotal` (API, page, PDF).
+- `_computed_values` no longer sends the values of hidden cells after a save (the page would have shown e.g. the Prekoracenje of line 55 until a reload).
+
+### Open / next tasks
+- HARMONIJA CATERING ORIGINAL 2026 (row 10, both reports) had 35.000,00 typed in line 63 while line 4 is empty: line 63 is now 0, so its tax went from 5.250,00 to 0. The typed value is still stored, not used.
+
+---
+
+## 2026-12-15: Mesecna akontacija without capital gains
+
+### Completed
+- Mesecna akontacija is computed from the regular business profit only (PDP line 62 x 15 %, PPDG-1S line 54 x 10 %, / months), whether or not there is a capital gain; the tax stays due on business profit + capital gain (line 69 / 61) (user). A business loss with a capital gain: tax due, advance 0.
+- Uporedo (this year) and Preliminarni rezultat: their advance comes from the tax typed there, less the tax on capital gains (line 68 / 60), never below 0. Uporedo's previous year has no capital gains data: unchanged.
+- The strip, the PDF, the simulation and the Predaja overview read the same cells, so they follow; the overview's hint says "Porez na redovnu dobit, bez kapitalnog dobitka / 12 meseci".
+- Checked: calculated cases for both forms (loss + gain, profit + gain, profit only) and all 330 company years before / after, read-only. Not checked in the browser.
+- Predaja izveštaja, step 1 Pregled: the explanation "Akontacija poreza za <year+1>. godinu" under the tiles (user): the rule, a sentence for the company's case (gain without profit / both / profit only / none) and a table splitting the tax and the advance into regular profit and capital gain (`advance_parts` in the overview answer, from the report shown). The advance tile's hint shortened to fit its line. PDF report: nothing to change (Predaja is not in it). `npx tsc -p .` passes; not checked in the browser.
+- Predaja izveštaja: a step can be opened only when every step before it is finished (user): locked steps in the list (lock icon, tooltip with the step to finish), "Sledeći korak" disabled with the reason, a locked step's address goes to the step to finish first; the card waits until the statuses are read. Finished steps always open. Steps 4-6 are not implemented (`pending`), so they don't lock step 7; remove the flag when each is built. "Sledeći korak" on step 1 stays there with an error if marking it fails. Frontend only: the backend's `pb1-report/submitted` doesn't check the TiM ERP orders. `npx tsc -p .` and a build pass; not checked in the browser.
+
+---
+
+## 2026-12-15: Submission step "GPDG" for PPDG-1S companies
+
+### Completed
+- Predaja izveštaja of PPDG-1S companies has a step "GPDG" (Godišnji porez na dohodak građana) after Pregled (user): the PPDG-1S tax base and tax combined with the person's other income, calculated by čl. 87-89a (`app/gpdg.py`). Form, autosave, calculation table; finished with "Sledeći korak". PDP unchanged (7 steps).
+- Migration 0034 (applied, `alembic check` clean): table `pb1_gpdg`, `reporting_year.average_annual_wage` (one official value per year for every company). A company with GPDG data can't be deleted.
+- Checked: the calculation with test cases (both rates, deduction limit, under 40, non-resident, credit); the logic of saving, finishing and refusals with an in-memory stand-in for the database session (a real save to PostgreSQL not run); reading on the live database; `npx tsc -p .` and a build pass. Not checked in the browser. PDF report: nothing to change.
+
+### Changes
+- Messages that named steps by number ("korak 2", "korak 3") name the step itself: the numbers differ between PDP and PPDG-1S.
+
+### Open / next tasks
+- The user will give a report with the person's income to be loaded into the lines of the form.
+- To confirm with the user: the business income includes the capital gain (line 61 = 54 + 60).
+
+---
+
+## 2026-12-15: GPDG, the official average wage
+
+### Completed
+- The average annual wage of the GPDG step is fetched from the Statistical Office of Serbia (`app/average_wage.py`; user): gross monthly average x 12 of the year, or of the year before while it is not published (then marked as provisional and replaced by itself once published). 2026 now uses 2025: 151.086 x 12 = 1.813.032,00. Net / gross checked against the published non-taxable amounts of 2023, 2024 and 2025.
+- Migration 0035 (applied, `alembic check` clean): `reporting_year.average_wage_source_year`.
+- A submitted report keeps the wage it was submitted with (`pb1_gpdg.data.submitted_wage`).
+- Checked: reading the live data; the rules with an in-memory stand-in for the database session (a real save to PostgreSQL not run); `npx tsc -p .` and a build pass. Not checked in the browser.
+
+---
+
+## 2026-12-15: Submission step "Ukupna obaveza za porez" (PPDG-1S)
+
+### Completed
+- Predaja izveštaja of PPDG-1S companies: a step after GPDG with the specification of the total tax due (user): PPDG-1S (regular profit, capital gain) + GPDG (10 % part, 15 % part, credit), three tiles, notes (advances paid not subtracted, next year's advance not included, no other income typed in, provisional wage). Finished with "Sledeći korak". PDP unchanged.
+- Migration 0036 (applied, `alembic check` clean): `pb1_gpdg.total_done_by/at`.
+- Checked: JBNEVENA read-only on the live database, finishing with an in-memory stand-in; `npx tsc -p .` and a build pass. Not checked in the browser. PDF report: nothing to change.
+- "Štampaj PDF" in the step's title row (user): the specification as a one-page PDF in a new browser tab (`app/tax_total_pdf.py`, `GET .../gpdg/total/pdf`), same amounts and notes as on the page, in the look of the PB-1 report (its page header moved into `_page_decorator`, shared). Built for JBNEVENA (read-only) and looked at; the PB-1 PDF still builds. `npx tsc -p .` passes.
+- The GPDG part of the specification (page and PDF) shows how the base is reached: Dohodak, Neoporezivi iznos (three average annual wages), Lični odbici, Poreska osnovica (user: the non-taxable amount). `npx tsc -p .` passes; the PDF looked at.
+
+---
+
+## 2026-12-15: GPDG step, non-taxable amount at the top and PDF
+
+### Completed
+- GPDG step: four tiles at the top (Dohodak, Neoporezivi iznos, Poreska osnovica, Godišnji porez za plaćanje) and "Štampaj PDF" in the title row (user): key figures, the person's data, income per kind and the calculation (`app/gpdg_pdf.py`, `GET .../gpdg/pdf`); it saves the last changes first and opens in a new tab.
+- Checked: PDF built for JBNEVENA (read-only) and looked at; `npx tsc -p .` and a build pass. Not checked in the browser.
+- The PDF reports of PPDG-1S companies (the form's report, GPDG, the total tax) are titled "Izveštavanje o porezu na dohodak građana" in the page header, footer and file properties (user); PDP reports unchanged. Built and checked for both types.

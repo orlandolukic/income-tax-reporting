@@ -25,8 +25,10 @@ from app.models import (
     CompanyYear,
     Pb1Comment,
     Pb1CompanyEdit,
+    Pb1Gpdg,
     Pb1ReportEvent,
     Pb1ReportState,
+    ReportingYear,
     Pb1SheetColumn,
     Pb1SimulationLines,
     Pb1SheetRow,
@@ -543,6 +545,13 @@ class Pb1Store:
             now = datetime.now(timezone.utc)
             if submitted:
                 state.submitted_by, state.submitted_at = user, now
+                # The GPDG of a submitted report keeps the average wage it was submitted with: the
+                # year's shared value may still change (the official one published later).
+                gpdg = session.get(Pb1Gpdg, company_year.id)
+                if gpdg is not None:
+                    reporting_year = session.get(ReportingYear, year)
+                    gpdg.data = {**gpdg.data, "submitted_wage": reporting_year.average_annual_wage,
+                                 "submitted_wage_year": reporting_year.average_wage_source_year}
             else:
                 state.submitted_by, state.submitted_at = None, None
             _event(session, company_year.id, "submitted" if submitted else "submission_withdrawn", user, now)

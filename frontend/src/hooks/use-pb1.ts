@@ -20,7 +20,6 @@ export type Pb1Cell = {
   tone?: "expense" | "income" | "balance"; // Klasa 5 red, Klasa 6 green; balance: > 0 green, < 0 red
   formula?: boolean; // computed with the workbook's formula from the current values (read-only)
   minus?: boolean; // Prekoracenje of a line with "-" in the line 59 formula: an overrun is green
-  subtotal?: boolean; // signed subtotal of a section's overruns: > 0 red, < 0 green; soft brand background
   simulated?: boolean; // Klasa 5 / 6 including a simulation's additions (not stored)
   unit?: string; // written after the value (lines 59-62: "XX.XXX,XX RSD", user 2026-12-13)
   blank?: boolean; // shown empty (line 59 while line 60 shows the loss, line 60 without a loss)

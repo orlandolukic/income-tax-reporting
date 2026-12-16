@@ -17,3 +17,12 @@ AggregateError [ECONNREFUSED]:
 
   ➜  Local:   http://localhost:5173/
   ➜  Network: http://192.168.15.123:5173/
+10:28:26 AM [vite] vite.config.ts changed, restarting server...
+10:28:26 AM [vite] vite.config.ts changed, restarting server...
+10:28:26 AM [vite] server restarted.
+
+  ➜  Local:   http://localhost:5173/
+  ➜  Network: use --host to expose
+
+  ➜  Local:   http://localhost:5173/
+  ➜  Network: use --host to expose

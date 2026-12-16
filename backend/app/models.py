@@ -82,6 +82,12 @@ class ReportingYear(Base):
     __table_args__ = (CheckConstraint("year BETWEEN 2000 AND 2100", name="year_range"),)
 
     year: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
+    # Average annual wage per employee in Serbia in that year (official, the same for every
+    # company): the base of the GPDG calculation (app/gpdg.py, user 2026-12-15). Not carried.
+    average_annual_wage: Mapped[float | None] = mapped_column(Float)
+    # The year of the official data it was fetched from (app/average_wage.py): this year, or the one
+    # before while this year's is not published; NULL when typed in by hand.
+    average_wage_source_year: Mapped[int | None] = mapped_column(SmallInteger)
 
 
 class SourceFile(Base):
@@ -519,6 +525,28 @@ class Pb1SimulationLines(Base):
     income: Mapped[float] = mapped_column(Float)  # added to Klasa 6
     updated_by: Mapped[str] = mapped_column(Text)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Pb1Gpdg(Base):
+    """Godišnji porez na dohodak građana of a PPDG-1S company year (submission step "GPDG", user
+    2026-12-15; app/gpdg.py): the other income of the person and the personal data typed in. The
+    business income is not here (read from the PPDG-1S report). `done`: the step finished."""
+
+    __tablename__ = "pb1_gpdg"
+    __table_args__ = (
+        CheckConstraint("(done_at IS NULL) = (done_by IS NULL)", name="done_pair"),
+        CheckConstraint("(total_done_at IS NULL) = (total_done_by IS NULL)", name="total_done_pair"),
+    )
+
+    company_year_id: Mapped[int] = mapped_column(ForeignKey("company_year.id", ondelete="CASCADE"), primary_key=True)
+    data: Mapped[dict] = mapped_column(JSONB)
+    updated_by: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    done_by: Mapped[str | None] = mapped_column(Text)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The next step, "Ukupna obaveza za porez" (PPDG-1S + GPDG), finished.
+    total_done_by: Mapped[str | None] = mapped_column(Text)
+    total_done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Pb1KontoChoice(Base):

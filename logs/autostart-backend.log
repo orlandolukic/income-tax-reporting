@@ -935,4 +935,4 @@ INFO:     127.0.0.1:13622 - "GET /api/reporting-years HTTP/1.1" 200 OK
 2026-12-16 10:25:56,258 | INFO     | app.companies | Loaded 165 company rows for 2026 from 2026 (iz 2025) (PostgreSQL, 0 edits)
 INFO:     127.0.0.1:13624 - "GET /api/reporting-years/2026/companies HTTP/1.1" 200 OK
 WARNING:  WatchFiles detected changes in 'app\average_wage.py', 'app\gpdg_pdf.py', 'migrations\versions\20261215_0034_pb1_gpdg.py', 'app\tim_closing.py', 'app\migration.py', 'app\pb1_store.py', 'app\gpdg.py', 'app\tax_total_pdf.py', 'migrations\versions\20261215_0035_average_wage_source.py', 'app\main.py', 'app\pb1_formulas.py', 'app\models.py', 'migrations\versions\20261215_0036_tax_total_done.py', 'app\pb1_workbook.py', 'app\pb1_ppdg.py', 'app\pb1.py', 'app\year_closing.py', 'app\pb1_pdf.py'. Reloading...
- 
+ INFO:     127.0.0.1:13894 - "GET /docs HTTP/1.1" 200 OK

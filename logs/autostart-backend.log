@@ -1,0 +1,10 @@
+INFO:     Will watch for changes in these directories: ['D:\\SOFTWARE\\income-tax-reporting\\backend']
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     Started reloader process [9076] using WatchFiles
+INFO:     Started server process [6404]
+INFO:     Waiting for application startup.
+2026-12-15 11:32:40,341 | INFO     | app.main | Data source: PostgreSQL (postgresql+psycopg://income_tax:***@localhost:5432/income_tax_reporting); no Excel files are read
+2026-12-15 11:32:40,341 | INFO     | app.main | Backend started
+INFO:     Application startup complete.
+INFO:     127.0.0.1:17681 - "GET /docs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17683 - "GET /api/reporting-years HTTP/1.1" 401 Unauthorized

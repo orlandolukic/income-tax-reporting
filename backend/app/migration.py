@@ -90,6 +90,8 @@ YEAR_TABLES: dict[str, str] = {
     "pb1_gpdg": "construct: not carried (the person's income of that year) | delete: removed (cascade with company_year)",
     "tim_report": "construct: not carried (each year's books are fetched from TIM for that year) | delete: removed (cascade with company_year)",
     "tim_konto_analytic": "construct: not carried (each year's konto cards are fetched from TIM for that year) | delete: removed (cascade with company_year)",
+    "tim_amortization": "construct: not carried (each year's depreciation is read from TIM for that year) | delete: removed (cascade with company_year)",
+    "tim_fixed_assets": "construct: not carried (each year's fixed assets are read from TIM for that year) | delete: removed (cascade with company_year)",
 }
 # Not tied to a year: kept by construction and deletion (unused companies / lookups are removed
 # by delete_year after its year's rows are gone).

@@ -509,6 +509,35 @@ class TimKontoAnalytic(Base):
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class TimFixedAssets(Base):
+    """A company year's fixed assets register (TiM ERP Registri > "Osnovna sredstva"), read through
+    TIM automatizacija for Predzaključne radnje (user, 2026-12-19: read once a day, again on
+    request): {assets, totals, total, complete} as the TIM API returned them, filled page by page
+    (`complete` false while a read is under way or was cut off). Removed with its company year."""
+
+    __tablename__ = "tim_fixed_assets"
+
+    company_year_id: Mapped[int] = mapped_column(ForeignKey("company_year.id", ondelete="CASCADE"), primary_key=True)
+    data: Mapped[dict] = mapped_column(JSONB)
+    fetched_by: Mapped[str] = mapped_column(Text)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class TimAmortization(Base):
+    """A company year's booked depreciation calculations ("Obračuni knjigovodstvene amortizacije,
+    otpis, korekcija" of TiM ERP), read through TIM automatizacija (user, 2026-12-19: the first
+    of the "Predzaključne radnje", before the synthetic report is fetched): every calculation of
+    the year with its items ("Stavke obračuna"), as the TIM API returned them. A new read replaces
+    it. Removed with its company year (cascade)."""
+
+    __tablename__ = "tim_amortization"
+
+    company_year_id: Mapped[int] = mapped_column(ForeignKey("company_year.id", ondelete="CASCADE"), primary_key=True)
+    data: Mapped[dict] = mapped_column(JSONB)
+    fetched_by: Mapped[str] = mapped_column(Text)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class Pb1SimulationLines(Base):
     """The simulation of additional expenses / incomes of one PB-1 report (user, 2026-12-13: kept,
     so it goes on where it was left, and the company list shows it): its lines as typed (side,

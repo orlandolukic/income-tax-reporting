@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, CloudDownload, FileText, Scale } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ClipboardCheck, CloudDownload, FileText, Scale } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -6,14 +6,16 @@ import type { CompanyInfo } from "@/hooks/use-company-info";
 import { cn } from "@/lib/utils";
 
 /**
- * The work steps of a company year (user, 2026-12-13): 1. "Preuzimanje" (fetching the report
- * from TIM automatizacija, with the specification of the konta), 2. "Provera salda" (a last look at
- * the konto balances; amounts can be taken into the simulation), 3. the PB-1 / PPDG-1S form. Each
- * step is a page; this bar links them (also from the form back to the first two).
+ * The work steps of a company year (user, 2026-12-13; step 1 added 2026-12-19): 1. "Predzaključne
+ * radnje" (work in TiM ERP before the report, e.g. the booked depreciation; always open),
+ * 2. "Preuzimanje" (fetching the report from TIM automatizacija, with the specification of the
+ * konta), 3. "Provera salda" (a last look at the konto balances; amounts can be taken into the
+ * simulation), 4. the PB-1 / PPDG-1S form. Each step is a page; this bar links them.
  */
-export type CompanyStep = "preuzimanje" | "salda" | "obrazac";
+export type CompanyStep = "predzakljucne" | "preuzimanje" | "salda" | "obrazac";
 
 export function stepUrl(year: number, row: number, step: CompanyStep): string {
+  if (step === "predzakljucne") return `/companies/${year}/${row}/predzakljucne`;
   if (step === "preuzimanje") return `/companies/${year}/${row}/preuzimanje`;
   if (step === "salda") return `/companies/${year}/${row}/salda`;
   return `/companies/${year}/${row}/pb1`;
@@ -32,12 +34,13 @@ export function CompanySteps({
   row: number;
   active: CompanyStep;
   formLabel: string; // "PB-1" / "PPDG-1S"
-  fetched: boolean; // the report is fetched: steps 2 and 3 can be opened
+  fetched: boolean; // the report is fetched: Provera salda and the form can be opened
   // Leaving the page (the form saves first): the link's target; default plain navigation.
   onLeave?: (to: string) => void;
   className?: string;
 }) {
   const steps: { key: CompanyStep; label: string; icon: typeof Scale }[] = [
+    { key: "predzakljucne", label: "Predzaključne radnje", icon: ClipboardCheck },
     { key: "preuzimanje", label: "Preuzimanje", icon: CloudDownload },
     { key: "salda", label: "Provera salda", icon: Scale },
     { key: "obrazac", label: formLabel, icon: FileText },
@@ -48,7 +51,7 @@ export function CompanySteps({
       {steps.map((step, i) => {
         const to = stepUrl(year, row, step.key);
         const current = step.key === active;
-        const disabled = !fetched && step.key !== "preuzimanje";
+        const disabled = !fetched && step.key !== "preuzimanje" && step.key !== "predzakljucne";
         const Icon = i < index ? Check : step.icon;
         const content = (
           <>
@@ -100,7 +103,7 @@ export function CompanySteps({
   );
 }
 
-/** The header of the step pages 1 and 2: Back, the company, its type, the steps. */
+/** The header of the step pages before the form: Back, the company, its type, the steps. */
 export function CompanyStepHeader({
   year,
   row,

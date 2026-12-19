@@ -21,6 +21,8 @@ from app.reporting_years import router as reporting_years_router  # noqa: E402
 from app.company_info import router as company_info_router
 from app.tim import router as tim_router, settings_router as tim_settings_router  # noqa: E402
 from app.tim_closing import router as tim_closing_router  # noqa: E402
+from app.tim_amortization import router as tim_amortization_router  # noqa: E402
+from app.tim_assets import router as tim_assets_router
 from app.year_closing import router as year_closing_router  # noqa: E402
 
 setup_logging()
@@ -65,6 +67,8 @@ app.include_router(global_settings_router)
 app.include_router(tim_settings_router)
 app.include_router(tim_router)
 app.include_router(tim_closing_router)
+app.include_router(tim_amortization_router)
+app.include_router(tim_assets_router)
 app.include_router(year_closing_router)
 app.include_router(gpdg_router)
 app.include_router(company_info_router)

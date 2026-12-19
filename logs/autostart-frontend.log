@@ -3,26 +3,13 @@
 > vite
 
 
-  VITE v6.4.5  ready in 988 ms
+  VITE v6.4.5  ready in 6672 ms
 
   ➜  Local:   http://localhost:5173/
   ➜  Network: use --host to expose
   ➜  press h + enter to show help
-11:32:07 AM [vite] http proxy error: /api/reporting-years
-AggregateError [ECONNREFUSED]: 
-    at internalConnectMultiple (node:net:1492:18)
-    at afterConnectMultiple (node:net:2161:7)
-11:35:19 AM [vite] vite.config.ts changed, restarting server...
-11:35:19 AM [vite] server restarted.
+10:51:03 AM [vite] vite.config.ts changed, restarting server...
+10:51:03 AM [vite] server restarted.
 
   ➜  Local:   http://localhost:5173/
   ➜  Network: http://192.168.15.123:5173/
-10:28:26 AM [vite] vite.config.ts changed, restarting server...
-10:28:26 AM [vite] vite.config.ts changed, restarting server...
-10:28:26 AM [vite] server restarted.
-
-  ➜  Local:   http://localhost:5173/
-  ➜  Network: use --host to expose
-
-  ➜  Local:   http://localhost:5173/
-  ➜  Network: use --host to expose

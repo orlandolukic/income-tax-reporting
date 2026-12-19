@@ -76,6 +76,10 @@ CLOSING_TEXTS = {
 GREEN_ROWS = frozenset({LINE_ROWS[n] for n, s in BASE_SIGNS.items() if s < 0} | {LINE_ROWS[2]})
 # Lines that show only Ostvareni iznosi (D), as PDP lines 1, 3, 59-68 (user, 2026-12-13).
 ONLY_ACTUAL_LINES = frozenset({1, 2, *range(51, 61)})
+# Amortization (user, 2026-12-16): line 21 (in the financial statements) adds its whole amount to
+# the tax base, line 22 (recognized for tax purposes by PURS) deducts its whole amount; there is no
+# overrun. Their Prekoracenje is the Ostvareni amount itself, their Priznati iznosi not shown.
+WHOLE_AMOUNT_LINES = frozenset({21, 22})
 # The closing rows shown as the form's last section: V. Poreska osnovica, line 61 (the tax base).
 CLOSING_LINES = ((SUMMARY_SHIFT + 85, None), (SUMMARY_SHIFT + 86, 61))
 OVERRUN_ROWS = tuple(LINE_ROWS[n] for n in sorted(LINE_ROWS) if n not in (SUM_LINE, LOSS_LINE, ZERO_LINE))
@@ -107,6 +111,8 @@ def _formulas() -> dict[str, dict[str, str]]:
     balance: dict[str, str] = {}
     for row in OVERRUN_ROWS:
         balance[f"E{row}"] = f"=IF(D{row}-C{row}>0,D{row}-C{row},0)"
+    for number in WHOLE_AMOUNT_LINES:
+        balance[f"E{LINE_ROWS[number]}"] = f"=IF(D{LINE_ROWS[number]}<>0,D{LINE_ROWS[number]},0)"
     # Line 51 = the signed sum of the overruns, line 52 the loss sum, in Ostvareni iznosi; line 54 =
     # 51 - 53, 57 = 55 - 56, 58 = 56 - 55, 60 = 57 - 59 (each when positive); the tax base is line
     # 61 = 54 + 60 when positive (user, 2026-12-13, as PDP lines 59-69).
@@ -172,7 +178,8 @@ def _sheet(pdp: Pb1Sheet) -> Pb1Sheet:
                 amount = key in value_columns
                 cells[key] = Pb1Cell(
                     value=None, number_format=amount_format if amount else "General", bold=False, amount=amount,
-                    hidden=(key in "CE" and number in ONLY_ACTUAL_LINES) or (key == "G" and number == 54),
+                    hidden=(key in "CE" and number in ONLY_ACTUAL_LINES) or (key == "G" and number == 54)
+                    or (key == "C" and number in WHOLE_AMOUNT_LINES),
                 )
             else:
                 cells[key] = gone

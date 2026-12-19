@@ -2067,3 +2067,15 @@ User: lines 59-62 formatted as XX.XXX,XX RSD; nothing in their Priznati iznosi.
 - GPDG step: four tiles at the top (Dohodak, Neoporezivi iznos, Poreska osnovica, Godišnji porez za plaćanje) and "Štampaj PDF" in the title row (user): key figures, the person's data, income per kind and the calculation (`app/gpdg_pdf.py`, `GET .../gpdg/pdf`); it saves the last changes first and opens in a new tab.
 - Checked: PDF built for JBNEVENA (read-only) and looked at; `npx tsc -p .` and a build pass. Not checked in the browser.
 - The PDF reports of PPDG-1S companies (the form's report, GPDG, the total tax) are titled "Izveštavanje o porezu na dohodak građana" in the page header, footer and file properties (user); PDP reports unchanged. Built and checked for both types.
+
+## 2026-12-16: PPDG-1S amortization lines 21 and 22
+
+**Completed**
+- PPDG-1S Poreski bilans (user): line 21 "Ukupan iznos amortizacije obračunat u finansijskim izveštajima" adds its whole amount to the tax base, line 22 "Ukupan iznos amortizacije koji se priznaje za poreske svrhe" (accepted by PURS) deducts its whole amount. Before, both counted only by their overrun max(Ostvareni - Priznati, 0), so a line 22 with the same amount in Priznati and Ostvareni (JBNEVENA 2026 final: 2.180.767,67 in both) deducted nothing. Now their Prekoracenje = Ostvareni (`WHOLE_AMOUNT_LINES`, `=IF(D<>0,D,0)`), signs in line 51 / 52 unchanged (+21, -22), their Priznati iznosi hidden (`Pb1Cell.hidden`; JBNEVENA's stored C130 kept, unused).
+- Verified through the API on JBNEVENA 2026: final report lines 21 / 22 Prekoracenje 2.184.111,17 / 2.180.767,67, Poreska osnovica 56.650.479,65 (net +3.343,50 from amortization). PDF of the final report builds (same `build_pb1_table`, so it shows the same values; no PDF code change needed). PDP unchanged.
+
+**Changes**
+- `backend/app/pb1_ppdg.py`: `WHOLE_AMOUNT_LINES`, the E formulas of lines 21 / 22, Priznati hidden on them. CLAUDE.md: the rule in the PPDG-1S paragraph.
+
+**Open / next tasks**
+- PDP has the same pair (line 20 amortization in the financial statements +, line 21 for tax purposes -) still counted by overrun; to be decided by the user.

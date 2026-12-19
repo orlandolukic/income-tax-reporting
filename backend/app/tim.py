@@ -217,6 +217,8 @@ def _call(url: str, key: str, path: str, query: dict | None = None, timeout: flo
             code = status.HTTP_404_NOT_FOUND
         elif exc.code == 409:
             code = status.HTTP_409_CONFLICT
+        elif exc.code in (400, 422) and message:  # TIM refused the request's values: its message says why
+            code = status.HTTP_422_UNPROCESSABLE_CONTENT
         elif exc.code == 429:
             code = status.HTTP_503_SERVICE_UNAVAILABLE
         elif exc.code in (503, 504):

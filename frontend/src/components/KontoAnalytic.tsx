@@ -85,8 +85,8 @@ const day = (v: unknown) => {
   return m ? `${m[3]}.${m[2]}.${m[1]}.` : String(v ?? "");
 };
 /** A financial order as TIM reads it from TiM ERP (GET .../tim-report/nalog/{nalog}; app/tim.py). */
-type OrderItem = { konto: string; analitika: string | null; analiticka_sifra: string | null; duguje: number; potrazuje: number };
-type Order = {
+export type OrderItem = { konto: string; analitika: string | null; analiticka_sifra: string | null; duguje: number; potrazuje: number };
+export type Order = {
   nalog: string;
   vrsta: string | null;
   podvrsta: string | null;
@@ -593,7 +593,8 @@ function NalogHover({
   );
 }
 
-function OrderView({ order: o, konto }: { order: Order; konto: string }) {
+/** One financial order: facts, items with totals, links (also used by Predzaključne radnje). */
+export function OrderView({ order: o, konto }: { order: Order; konto: string }) {
   const facts: [string, string | null][] = [
     ["Datum", o.datum ? day(o.datum) : null],
     ["Dokument", o.dokument],

@@ -26,6 +26,7 @@ import { useCompanyInfo } from "@/hooks/use-company-info";
 import { useTimReport } from "@/hooks/use-tim-report";
 import { getLogger } from "@/logger";
 import { cn } from "@/lib/utils";
+import { useViewState } from "@/lib/view-state";
 
 const logger = getLogger("CompanyBalancePage");
 
@@ -53,12 +54,12 @@ export default function CompanyBalancePage() {
   const syntheticAt = tim.state?.fetched_parts.find((p) => p.part === "synthetic")?.fetched_at ?? null;
   const accounts = useTimAccounts(year, row, syntheticAt);
   // The report whose simulation gets the entries: the preliminary one until it is done.
-  const [chosen, setChosen] = useState<Report | null>(null);
+  const [chosen, setChosen] = useViewState<Report | null>("report", null);
   const report: Report = chosen ?? (info?.preliminary_done ? "final" : "preliminary");
   const url = `/api/reporting-years/${year}/companies/${row}/pb1-simulation/lines?report=${report}`;
   const [lines, setLines] = useState<StoredSimulationLine[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [group, setGroup] = useState<KontoGroup>("pasiva");
+  const [group, setGroup] = useViewState<KontoGroup>("group", "pasiva");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -342,7 +343,7 @@ function BalanceOverview({
   onGroup: (group: KontoGroup) => void;
   analyticFor: { year: number; row: number };
 }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useViewState("search", "");
   return (
     <Card className="gap-3 py-4">
       <CardHeader className="px-4">

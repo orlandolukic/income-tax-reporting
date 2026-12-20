@@ -75,12 +75,12 @@ const CONFIRM: Partial<Record<ReportAction, { title: string; text: string; label
   },
   "final-done": {
     title: "Označiti konačni izveštaj kao gotov?",
-    text: "Konačni izveštaj se zaključava: može se gledati i štampati, ali ne i menjati, dok se ne otključa. Na Početnoj se kolona PB-1, PB-2 za ovu firmu postavlja na 1.",
+    text: "Konačni izveštaj se zaključava: može se gledati i štampati, ali ne i menjati, dok se ne otključa. Firma prelazi u fazu Zaključne radnje. Na Početnoj se kolona PB-1, PB-2 za ovu firmu postavlja na 1.",
     label: "Označi kao gotov",
   },
   "final-unlock": {
     title: "Otključati konačni izveštaj?",
-    text: "Konačni izveštaj ponovo može da se menja. Na Početnoj se kolona PB-1, PB-2 za ovu firmu vraća na 0, dok se izveštaj ponovo ne označi kao gotov.",
+    text: "Konačni izveštaj ponovo može da se menja. Na Početnoj se firma vraća u fazu PB-1 / PPDG-1S, a kolona PB-1, PB-2 na 0, dok se izveštaj ponovo ne označi kao gotov. Ako su nalozi zatvaranja već napravljeni u TiM ERP-u, proverite ih posle izmene iznosa.",
     label: "Otključaj",
   },
   "final-discard": {
@@ -125,6 +125,7 @@ export function Pb1ReportSwitch({
   finalCreated,
   finalDone,
   gfiDone = false,
+  stageLocked = false,
   submittedAt,
   flush,
   onSelect,
@@ -138,6 +139,7 @@ export function Pb1ReportSwitch({
   finalCreated: boolean;
   finalDone: boolean;
   gfiDone?: boolean; // GFI marked as done: the preliminary report can't be unlocked before GFI is reopened
+  stageLocked?: boolean; // Predzaključne radnje are not finished: the report can't be marked as done
   submittedAt?: string; // the report is submitted (date and time)
   flush: () => Promise<boolean>;
   onSelect: (report: Pb1Report) => void;
@@ -226,7 +228,8 @@ export function Pb1ReportSwitch({
             variant="outline"
             size="sm"
             className={tinted("chart-3")}
-            disabled={busy}
+            disabled={busy || stageLocked}
+            title={stageLocked ? "Najpre završite predzaključne radnje." : undefined}
             onClick={() => setConfirming(report === "preliminary" ? "preliminary-done" : "final-done")}
           >
             {busy ? <Loader2 className="animate-spin" /> : <CheckCheck />}
@@ -235,7 +238,7 @@ export function Pb1ReportSwitch({
         )}
         {report === "final" && finalDone && !submitted && (
           <>
-            {/* "Predaja izveštaja" (user, 2026-12-14): a page of seven steps instead of
+            {/* "Zaključne radnje" ("Predaja izveštaja" until 2026-12-20; user, 2026-12-14): a page of seven steps instead of
                 "Označi kao predat" (now its last step). Leaving saves first. */}
             <Button
               variant="outline"
@@ -245,7 +248,7 @@ export function Pb1ReportSwitch({
               onClick={() => void flush().then(() => navigate(`/companies/${year}/${row}/predaja`))}
             >
               <Send />
-              Predaja izveštaja
+              Zaključne radnje
             </Button>
             <Button
               variant="outline"

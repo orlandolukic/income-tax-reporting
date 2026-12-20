@@ -44,6 +44,7 @@ import {
 } from "@/lib/excel-format";
 import { getLogger } from "@/logger";
 import { cn } from "@/lib/utils";
+import { useViewParams } from "@/lib/view-state";
 
 const logger = getLogger("SubmissionYearClosing");
 
@@ -265,12 +266,18 @@ export function YearClosingStep({
   }, [onBusy, loading]);
   useEffect(() => () => onBusy?.("year", null), [onBusy]);
   // The substeps of step 3 (user, 2026-12-14): 1. Pregled, 2. the financial order (shortened).
-  const [substep, setSubstep] = useState<"pregled" | "nalog">("pregled");
+  // Part of the address (?part=), so "Nazad" returns to the one before (user, 2026-12-20).
+  const [view, go] = useViewParams();
+  const part = view.get("part");
   // While the order exists in TiM ERP, step 3 opens on its substep 2 (user, 2026-12-14).
   const orderExists = order?.exists === true;
+  const opened = useRef(orderExists);
+  if (orderExists) opened.current = true; // also after the order is deleted there
+  const substep: "pregled" | "nalog" =
+    part === "pregled" || part === "nalog" ? part : opened.current ? "nalog" : "pregled";
+  const setSubstep = (next: "pregled" | "nalog") => go({ part: next });
   useEffect(() => {
     if (orderExists) {
-      setSubstep("nalog");
       setSimOpen(false);
       setSim(null);
     }

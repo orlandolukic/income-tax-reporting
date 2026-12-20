@@ -1,8 +1,10 @@
-import { ArrowLeft, ArrowRight, Check, ClipboardCheck, CloudDownload, FileText, Scale } from "lucide-react";
+import { ArrowRight, Check, ClipboardCheck, CloudDownload, FileText, Scale } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { BackButton } from "@/components/BackButton";
 import { Button } from "@/components/ui/button";
 import type { CompanyInfo } from "@/hooks/use-company-info";
+import type { Stage } from "@/hooks/use-stages";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,12 +23,20 @@ export function stepUrl(year: number, row: number, step: CompanyStep): string {
   return `/companies/${year}/${row}/pb1`;
 }
 
+/** Where a click on a company's name leads (user, 2026-12-20): the page of the stage it is in. */
+export function companyUrl(year: number, row: number, stage: Stage): string {
+  if (stage === "pre") return stepUrl(year, row, "predzakljucne");
+  if (stage === "form") return stepUrl(year, row, "obrazac");
+  return `/companies/${year}/${row}/predaja`;
+}
+
 export function CompanySteps({
   year,
   row,
   active,
   formLabel,
   fetched,
+  preClosed,
   onLeave,
   className,
 }: {
@@ -35,6 +45,7 @@ export function CompanySteps({
   active: CompanyStep;
   formLabel: string; // "PB-1" / "PPDG-1S"
   fetched: boolean; // the report is fetched: Provera salda and the form can be opened
+  preClosed: boolean; // Predzaključne radnje are finished (user, 2026-12-20): only then step 1 has its check
   // Leaving the page (the form saves first): the link's target; default plain navigation.
   onLeave?: (to: string) => void;
   className?: string;
@@ -52,7 +63,7 @@ export function CompanySteps({
         const to = stepUrl(year, row, step.key);
         const current = step.key === active;
         const disabled = !fetched && step.key !== "preuzimanje" && step.key !== "predzakljucne";
-        const Icon = i < index ? Check : step.icon;
+        const Icon = (i === 0 ? preClosed && !current : i < index) ? Check : step.icon;
         const content = (
           <>
             <span
@@ -122,12 +133,7 @@ export function CompanyStepHeader({
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
-        <Button variant="outline" size="sm" className="h-7" asChild>
-          <Link to="/">
-            <ArrowLeft />
-            Nazad
-          </Link>
-        </Button>
+        <BackButton />
         <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight">
           {info?.name ?? "Firma"}
           <YearBadge year={year} />
@@ -138,7 +144,7 @@ export function CompanyStepHeader({
         </p>
         {children}
       </div>
-      <CompanySteps year={year} row={row} active={active} formLabel={info?.form_label ?? "PB-1"} fetched={fetched} />
+      <CompanySteps year={year} row={row} active={active} formLabel={info?.form_label ?? "PB-1"} fetched={fetched} preClosed={info?.preclosing_done ?? false} />
     </div>
   );
 }

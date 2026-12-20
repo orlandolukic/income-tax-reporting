@@ -3,11 +3,13 @@ import { HeaderSearchProvider } from "@/components/HeaderSearch";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { CellAutosaveProvider } from "@/context/CellAutosaveProvider";
 import { ReportingYearProvider } from "@/context/ReportingYearProvider";
+import { useScrollMemory } from "@/lib/view-state";
 import { AppSidebar } from "./AppSidebar";
 import { Header } from "./Header";
 
 /** Shell for all logged-in pages: sidebar + header + routed page content. */
 export function AuthenticatedLayout() {
+  useScrollMemory();
   return (
     <ReportingYearProvider>
       {/* One autosave queue for all pages (Home, Edit Company Data). */}

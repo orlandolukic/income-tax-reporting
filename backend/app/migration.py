@@ -47,6 +47,7 @@ from app.models import (
     Pb1CompanyEdit,
     Pb1Gpdg,
     Pb1ReportEvent,
+    CompanyTask,
     Pb1ReportState,
     Pb1Link,
     Pb1TemplateEdit,
@@ -91,16 +92,21 @@ YEAR_TABLES: dict[str, str] = {
     "tim_report": "construct: not carried (each year's books are fetched from TIM for that year) | delete: removed (cascade with company_year)",
     "tim_konto_analytic": "construct: not carried (each year's konto cards are fetched from TIM for that year) | delete: removed (cascade with company_year)",
     "tim_amortization": "construct: not carried (each year's depreciation is read from TIM for that year) | delete: removed (cascade with company_year)",
+    "tim_tax_depreciation": "construct: not carried (each year's tax depreciation is read from TIM for that year) | delete: removed (cascade with company_year)",
+    "company_task": "construct: not carried (a new year starts with every task open) | delete: removed (cascade with company_year)",
+    "tim_asset_order": "construct: not carried (orders made in TiM ERP for that year) | delete: removed (cascade with company_year)",
     "tim_fixed_assets": "construct: not carried (each year's fixed assets are read from TIM for that year) | delete: removed (cascade with company_year)",
 }
 # Not tied to a year: kept by construction and deletion (unused companies / lookups are removed
 # by delete_year after its year's rows are gone).
 # pb1_comment: the PB-1 comments, one set for every year and company (Global Settings).
 # app_setting: system settings (Global Settings), e.g. the TIM automatizacija server.
+# preclosing_task: the tasks of "Predzaključne radnje", one list (Global Settings).
 # pb1_konto_choice: per company (every year uses it, so a construction carries it as it is); removed
 # with its company (cascade) when no year has the company any more.
 GLOBAL_TABLES = frozenset({
     "company", "referent", "office", "app_user", "user_session", "pb1_comment", "app_setting", "pb1_konto_choice",
+    "preclosing_task",
 })
 
 
@@ -569,6 +575,7 @@ def _blocked_reason(session: Session, company_year: CompanyYear) -> str | None:
     checks = (
         (Pb1CompanyEdit, "ima PB-1 iznose"),
         (Pb1ReportState, "ima korake izveštaja"),
+        (CompanyTask, "ima zadatke predzaključnih radnji"),
         (Pb1Gpdg, "ima podatke za godišnji porez na dohodak građana"),
         (Pb1ReportEvent, "ima istoriju izveštaja"),
         (Pb1Link, "vezana je za PB-1 obrazac"),

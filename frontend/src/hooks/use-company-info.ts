@@ -18,6 +18,7 @@ export type CompanyInfo = {
   can_change_type: boolean;
   change_type_reason?: string | null;
   preliminary_done: boolean;
+  preclosing_done: boolean; // Predzaključne radnje finished: the form can be edited
 };
 
 async function errorText(res: Response): Promise<string> {

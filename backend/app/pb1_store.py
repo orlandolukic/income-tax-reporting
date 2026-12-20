@@ -66,6 +66,7 @@ class ReportState:
     final_created: bool = False
     final_done: bool = False  # the final report is marked as done (locked until unlocked)
     submitted_at: datetime | None = None  # the report is submitted (since then)
+    preclosing_done: bool = False  # stage 1 finished (app/stages.py): the form can be edited
 
 
 @dataclass(frozen=True)
@@ -395,6 +396,7 @@ class Pb1Store:
                 final_created=state.final_created_at is not None,
                 final_done=state.final_done_at is not None,
                 submitted_at=state.submitted_at,
+                preclosing_done=state.preclosing_done_at is not None or state.preliminary_done_at is not None,
             )
 
     def report_history(self, year: int, company: CompanyKey) -> list[ReportEvent]:

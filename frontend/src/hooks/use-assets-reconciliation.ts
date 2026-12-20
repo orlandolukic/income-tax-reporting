@@ -6,6 +6,7 @@ const logger = getLogger("AssetsReconciliation");
 
 export interface ReconRow {
   konto: string;
+  name: string;
   kind: "nabavna" | "ispravka";
   assets: number;
   program: number;
@@ -22,6 +23,18 @@ export interface ProgramItem {
   ispravka: number;
   status: string | null;
   counted: boolean;
+  reason: "unbooked" | "after" | null; // why it is left out
+}
+
+/** Why an asset does not agree with the books, per value (user, 2026-12-20). */
+export interface AssetProblem {
+  kind: "nabavna" | "ispravka";
+  reason: "no_konto" | "no_entries" | "difference";
+  konto: string | null;
+  program: number;
+  books: number | null;
+  difference: number | null; // books - program
+  elsewhere: { konto: string; saldo: number }[]; // its entries on fixed asset konta it does not name
 }
 
 /** One asset's balances on its konta (its analytic in the konto's card); null = not known. */
@@ -34,11 +47,16 @@ export interface AssetBooks {
   program_sadasnja: number | null;
   excluded: { datum: string | null; vrsta: string | null; nabavna: number; ispravka: number }[];
   items: ProgramItem[];
+  status: "ok" | "off" | "unknown"; // unknown: a konto's card is not fetched
+  problems: AssetProblem[];
 }
 
 interface ReconState {
   rows: ReconRow[];
   by_asset: Record<string, AssetBooks>;
+  amortization_until: string; // depreciation after it is left out
+  until_min: string;
+  until_max: string;
   without_konto: number;
   complete: boolean;
 }
@@ -136,5 +154,36 @@ export function useAssetsReconciliation(year: number, row: number, ready: boolea
     };
   }, [ready, version, load]);
 
-  return { state, loading, fetching, error, fetchAgain: () => load(true) };
+  /** Stores the date until which depreciation is counted; the answer is the new comparison. */
+  const change = useRef(0);
+  const [savingUntil, setSavingUntil] = useState(false);
+  const setUntil = useCallback(
+    async (until: string) => {
+      const mine = ++change.current;
+      setSavingUntil(true);
+      setError(null);
+      try {
+        const res = await fetch(`${base}/tim-assets/amortization-until`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ until }),
+        });
+        if (res.status === 401) {
+          expired.current();
+          return;
+        }
+        if (!res.ok) throw new Error(await readError(res));
+        const body = (await res.json()) as ReconState;
+        if (mine === change.current) setState(body);
+      } catch (err) {
+        logger.error("Setting the depreciation date failed", err);
+        if (mine === change.current) setError(err instanceof Error ? err.message : "Server nije dostupan.");
+      } finally {
+        if (mine === change.current) setSavingUntil(false);
+      }
+    },
+    [base],
+  );
+
+  return { setUntil, savingUntil, state, loading, fetching, error, fetchAgain: () => load(true), reload: () => load(false) };
 }

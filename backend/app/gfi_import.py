@@ -58,6 +58,7 @@ from app.models import (  # noqa: E402
     ImportIssue,
     Office,
     Pb1CompanyEdit,
+    CompanyTask,
     Pb1ReportState,
     Referent,
     ReportingYear,
@@ -113,6 +114,14 @@ def _remove_previous_import(session: Session, year: int, replace: bool) -> bool:
     steps = session.scalar(
         select(func.count()).select_from(Pb1ReportState).join(CompanyYear).where(CompanyYear.year == year)
     )
+    tasks = session.scalar(
+        select(func.count()).select_from(CompanyTask).join(CompanyYear).where(CompanyYear.year == year)
+    )
+    if tasks:
+        raise ImportStopped(
+            f"{tasks} tasks of {year} companies are stored in the database."
+            " Replacing the GFI import would lose them, so nothing was changed."
+        )
     if steps:
         raise ImportStopped(
             f"{steps} {year} companies have PB-1 report steps stored."

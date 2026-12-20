@@ -6,6 +6,11 @@ export function companies(n: number): string {
   return `${n} firmi`;
 }
 
+/** 1 obračun, 2 obračuna, 5 obračuna (21 obračun). */
+export function calculations(n: number): string {
+  return `${n} ${n % 10 === 1 && n % 100 !== 11 ? "obračun" : "obračuna"}`;
+}
+
 /** The same after "od" (genitive): od 1 firme, od 3 firme, od 165 firmi. */
 export function ofCompanies(n: number): string {
   const tens = n % 100;

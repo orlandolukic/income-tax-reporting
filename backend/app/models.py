@@ -24,7 +24,7 @@ With DATABASE_URL set, everything the app shows or changes is in these tables; t
 files are read only by the one-time imports (app.gfi_import, app.pb1_import).
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
@@ -33,6 +33,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -376,6 +377,7 @@ class Pb1ReportState(Base):
         # Only a final report marked as done can be submitted.
         CheckConstraint("submitted_at IS NULL OR final_done_at IS NOT NULL", name="submitted_after_done"),
         CheckConstraint("(overview_done_at IS NULL) = (overview_done_by IS NULL)", name="overview_done_pair"),
+        CheckConstraint("(preclosing_done_at IS NULL) = (preclosing_done_by IS NULL)", name="preclosing_pair"),
     )
 
     company_year_id: Mapped[int] = mapped_column(
@@ -400,6 +402,9 @@ class Pb1ReportState(Base):
     # (its checkmark; user, 2026-12-14). Kept once set.
     overview_done_by: Mapped[str | None] = mapped_column(Text)
     overview_done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Stage 1 "Predzaključne radnje" finished: the form can be edited (user, 2026-12-20).
+    preclosing_done_by: Mapped[str | None] = mapped_column(Text)
+    preclosing_done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 # The steps of a company year's PB-1 reports, in pb1_report_event (user, 2026-11-17).
@@ -408,6 +413,8 @@ PB1_REPORT_EVENTS = (
     "submission_withdrawn",
     # The inverses of "preliminary_done" and "final_created" (user, 2026-12-14).
     "preliminary_unlocked", "final_discarded",
+    # Stage 1 "Predzaključne radnje" finished / reopened (user, 2026-12-20; app/stages.py).
+    "preclosing_done", "preclosing_reopened",
 )
 
 
@@ -513,7 +520,9 @@ class TimFixedAssets(Base):
     """A company year's fixed assets register (TiM ERP Registri > "Osnovna sredstva"), read through
     TIM automatizacija for Predzaključne radnje (user, 2026-12-19: read once a day, again on
     request): {assets, totals, total, complete} as the TIM API returned them, filled page by page
-    (`complete` false while a read is under way or was cut off). Removed with its company year."""
+    (`complete` false while a read is under way or was cut off). `amortization_until`: depreciation
+    after it is left out of the comparison with the books (user, 2026-12-20; NULL = not set), kept
+    when the register is read again. Removed with its company year."""
 
     __tablename__ = "tim_fixed_assets"
 
@@ -521,6 +530,61 @@ class TimFixedAssets(Base):
     data: Mapped[dict] = mapped_column(JSONB)
     fetched_by: Mapped[str] = mapped_column(Text)
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    amortization_until: Mapped[date | None] = mapped_column(Date)
+
+
+class PreclosingTask(Base):
+    """A task of "Predzaključne radnje", the same list for every year and company (user, 2026-12-20:
+    from the office's written instructions; edited on Global Settings). `code`: the app's own tasks
+    (for automatic checks), NULL for one added by a user; `klasa` NULL: not tied to a konto class."""
+
+    __tablename__ = "preclosing_task"
+    __table_args__ = (
+        CheckConstraint("klasa IS NULL OR klasa BETWEEN 0 AND 9", name="klasa"),
+        CheckConstraint("title ~ '[^[:space:]]'", name="title"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    code: Mapped[str | None] = mapped_column(String(40), unique=True)
+    klasa: Mapped[int | None] = mapped_column(SmallInteger)
+    position: Mapped[int] = mapped_column(Integer)
+    konta: Mapped[str | None] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    instructions: Mapped[str] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(Boolean)
+
+
+class CompanyTask(Base):
+    """A company year's state of one task (no row: open, without a note). Removed with its company year."""
+
+    __tablename__ = "company_task"
+    __table_args__ = (CheckConstraint("status IN ('open', 'done', 'na', 'problem')", name="status"),)
+
+    company_year_id: Mapped[int] = mapped_column(ForeignKey("company_year.id", ondelete="CASCADE"), primary_key=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("preclosing_task.id", ondelete="RESTRICT"), primary_key=True)
+    status: Mapped[str] = mapped_column(String(8))
+    note: Mapped[str] = mapped_column(Text)
+    # Marked as finished by the app (app/task_auto.py), not by a person.
+    automatic: Mapped[bool] = mapped_column(Boolean, default=False)
+    changed_by: Mapped[str] = mapped_column(Text)
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class TimAssetOrder(Base):
+    """A financial order made in TiM ERP to align fixed assets with the books (user, 2026-12-20;
+    app/assets_fix.py), remembered so that a correction is not booked twice: `items` = {assets: the
+    codes, items: the order's items as sent}; `nalog` NULL = TIM gave no number (the order may
+    exist). Removed with its company year."""
+
+    __tablename__ = "tim_asset_order"
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    company_year_id: Mapped[int] = mapped_column(ForeignKey("company_year.id", ondelete="CASCADE"), index=True)
+    nalog: Mapped[str | None] = mapped_column(Text)
+    document: Mapped[str] = mapped_column(Text)
+    items: Mapped[dict] = mapped_column(JSONB)
+    made_by: Mapped[str] = mapped_column(Text)
+    made_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class TimAmortization(Base):
@@ -531,6 +595,20 @@ class TimAmortization(Base):
     it. Removed with its company year (cascade)."""
 
     __tablename__ = "tim_amortization"
+
+    company_year_id: Mapped[int] = mapped_column(ForeignKey("company_year.id", ondelete="CASCADE"), primary_key=True)
+    data: Mapped[dict] = mapped_column(JSONB)
+    fetched_by: Mapped[str] = mapped_column(Text)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class TimTaxDepreciation(Base):
+    """A company year's tax depreciation ("Obračuni poreske amortizacije" of TiM ERP; user, 2026-12-20;
+    app/tax_depreciation.py): `data` = {obracuni: the calculations as the TIM API returned them,
+    prethodna: the groups' balances at the end of the year before}. A new read replaces it. Removed
+    with its company year (cascade)."""
+
+    __tablename__ = "tim_tax_depreciation"
 
     company_year_id: Mapped[int] = mapped_column(ForeignKey("company_year.id", ondelete="CASCADE"), primary_key=True)
     data: Mapped[dict] = mapped_column(JSONB)

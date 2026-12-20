@@ -2137,3 +2137,177 @@ User: lines 59-62 formatted as XX.XXX,XX RSD; nothing in their Priznati iznosi.
 - Program items popup (user): clicking the program's Ispravka vrednosti opens "Stavke obračuna u programu osnovnih sredstava" (`AssetProgramDialog`): Datum | Vrsta | Status obračuna | Nabavna | Ispravka; the status of the matching calculation in TiM ERP (green when booked, red "… · ne računa se" otherwise, the item struck through), totals "Sve stavke" and "Ukupno bez neproknjiženih obračuna". Backend `by_asset.items` (`ProgramItem`: each item with its calculation's status and `counted`). Checked read-only: OS0004 = Početna vrednost 2025, Amortizacija 31.12.2025, Amortizacija 31.07.2026 (u pripremi, left out). `npx tsc -p .` passes, app restarted. Not checked in the browser.
 - Subtab "Registar sredstava" renamed "Pregled sredstava" (user). Checked: `npx tsc -p .` passes, app restarted.
 - Predzaključne radnje opens on Osnovna sredstva › "Pregled sredstava" (user; was Knjigovodstvena amortizacija). Checked: `npx tsc -p .` passes, app restarted.
+
+---
+
+## 2026-12-20: Osnovna sredstva, details of what does not agree and sorting
+
+**Completed**
+- "Pregled sredstava" (user): assets that do not agree with the financial books show the reasons in the Veza column (before only a tooltip): per value the konto, no konto in the program / no entries on the konto / the difference (knjige - program), and the asset's entries on other asset konta. A red summary above the table: "Ne slaže se sa finansijskim stanjem: n od N sredstava" and per value the number of assets and their total difference.
+- Every column sorts by a click on its header (second click reverses; empty values last). Default: the assets that do not agree first, the largest difference on top.
+- Checked read-only on the stored data: 2026 row 2 all 20 agree; row 80 272 of 518 do not (44 differences under 1 RSD); cases equal / difference / no entries / card not fetched / no konto on made-up values. `npx tsc -p .` passes. Not checked in the browser.
+- Then (user, same day): the reasons are no longer written in the row (only the tooltip of "Ne slaže se"); new column Razlika (knjige - program, one amount per value that differs; a net amount would be 0,00 for 109 of the 272 assets of row 80; sorted by size) and Veza, both outside "Finansijsko knjigovodstvo"; "% poreske amortizacije" beside Stopa (`_tax_rate`: the rate in `grupa_poreske_amortizacije`, "Grupa 3 (15%)" -> 15; "-" without a group); the Grupa column removed (the search no longer looks in it). `npx tsc -p .` passes, rates checked read-only on the stored assets. Not checked in the browser.
+- **"Amortizacija do"** (user, same day): a date field at the right end of the toolbar; depreciation after it is left out of the program's values and of the booked entries (both popups show those items struck through, "ne računa se"). Stored per company year (`tim_fixed_assets.amortization_until`, migration 0039, applied; `alembic check` clean); default today, at most 31.12. of the year; range 31.12. of the year before to 31.12. of the year.
+- **False differences fixed** (found with it): the unbooked calculation of 31.12.2026 was subtracted from TiM ERP's total, which never held it (the total has only the items up to the day of reading). The values are now the sum of the counted items; summing the items up to today gives TiM ERP's totals for all 538 stored assets. 2026 row 80: 272 -> 164 assets that do not agree (115 without entries on the nabavna konto, 45 differences under 1 RSD); row 2 all agree.
+- Checked read-only with the dates 31.12.2025, 29.06.2026, 30.06.2026, 31.12.2026 (asset 1011: the booking of 30.06.2026 counted only from that day on). `npx tsc -p .` passes. Saving the date (PUT) not run, since it writes to the live database; not checked in the browser.
+- Then (user, same day): "% poreske amortizacije" renamed "Poreska stopa"; the table fits the page without a horizontal scroll (`table-fixed`, column widths in percent, smaller text, headers and long names wrap; below `md` it keeps 60rem). Text widths measured in headless Chrome for a 1536 px window; the page itself not checked in the browser.
+- Then (user, same day): Stopa and Poreska stopa are highlighted golden in the rows where they differ (tooltip says so; no rate counts as 0). `npx tsc -p .` passes. Not checked in the browser.
+- Then (user, same day): the asset name (Naziv) is bold and larger (`text-sm`), every other row has a discreet background (`even:bg-muted/40`), the code (Šifra) much larger (`text-lg`, semibold, centred, column 5 %).
+- Then (user, same day): in the asset popup (`AssetBooksDialog`) the mouse resting on a Nalog shows the financial order from TiM ERP, as in the analytic card (shared `useOrders` / `NalogHover` in `KontoAnalytic.tsx`); the asset's own lines are marked; a long order scrolls inside the card (both popups). `npx tsc -p .` passes. No order read from TiM ERP and not checked in the browser.
+- Then (user, same day): the red summary above the table removed; the total differences stay in the totals row. `npx tsc -p .` passes. Not checked in the browser.
+- Then (user, same day): a copy button beside every Šifra (`CopyButton`, a green check once copied; works over plain http on the local network too, where the clipboard API is missing); Šifra column 6.6 %. `npx tsc -p .` passes. Not checked in the browser.
+- **PDF of the table** (user, same day): "Štampaj PDF" in the toolbar opens "Pregled osnovnih sredstava" in a new tab (`app/assets_pdf.py`, `GET .../tim-assets/pdf`): A4 landscape in the look of the other reports, every column of the page, its marks (rates golden, differences red), the totals row (not while searching, as on the page), the order and search shown on the page, the "Amortizacija do" date. Checked read-only: the order equals the browser's (`Intl.Collator`) in 144 combinations of column, direction and search on both stored registers; 518 assets = 21 pages in 0,5 s; pages looked at as images; the route is live and refuses without login (401). `npx tsc -p .` passes. The button not clicked in the browser.
+- **Written-off assets hidden** (user, same day): filter "U upotrebi" (default) / "Otpisana" / "Sva" with counts beside the search; an asset with `datum_otpisa` is shown only by the last two, its row faded, "Otpisano <date>" under its name. Totals and count are those of the filter; the PDF follows it (`show`) and says how many are left out. 2026 row 80: 124 of 518 written off, 119 of the 164 that do not agree; 45 remain. Checked: order and filter equal the browser's in 432 combinations, PDF pages looked at as images, `npx tsc -p .` passes. Not checked in the browser.
+- **Grouped by the konto of Nabavna vrednost** (user, same day): a heading row per konto ("0230 · Postrojenja i oprema", without the word "Konto"; the name from its analytic card, count, sums of the program and the books, Razlika, "Ne slaže se: n"), in the konto's order, assets without a konto last; the sorting holds inside a group. Checkbox "Grupiši po kontu" (on by default) turns it off; the PDF follows it (`group`). Checked: the groups' sums equal the totals on both stored registers, PDF pages looked at as images, `npx tsc -p .` passes. Not checked in the browser.
+- PDF, column Veza (user, same day): icons instead of words (`LinkIcon`): a green circled check = agrees, a red warning triangle = does not (grey for written-off assets), with the number of assets in a konto's row; the column is narrower. Pages looked at as images.
+- The header group "Osnovna sredstva (program)" holds only Nabavna / Ispravka / Sadašnja vrednost, as the books group (user, same day); Šifra, Naziv, Stopa and Poreska stopa stand outside it, a thick line between; page and PDF. `npx tsc -p .` passes; the page not checked in the browser.
+- Each of the program's three values (Nabavna, Ispravka, Sadašnja vrednost) opens the popup "Stavke obračuna" (user, same day; before only Ispravka); the popup ends with a row "Sadašnja vrednost". `npx tsc -p .` passes. Not checked in the browser.
+- Rates (user, same day): when the book rate is above the tax rate, both cells are red (more severe); below it they stay golden; page (with a tooltip) and PDF (with a note). `npx tsc -p .` passes, PDF pages looked at as images. The page not checked in the browser.
+
+**Changes**
+- `app/tim_assets.py`: `_check`, `Problem`, `by_asset.status` / `problems`: the judgement moved from the page to the backend. A depreciation konto without entries while the program has depreciation is now "Ne slaže se" (was "-"); no entries and 0 in the program agree (was "-"); a konto whose card is not fetched stays "-".
+- `PreClosingAssets`: `SortHead`, `ProblemLine`; the search now ignores case and diacritics (an upper-case query found nothing before).
+- PDF report: nothing to change (this page is not in it).
+
+**Open / next tasks**
+- None.
+
+### Suggested corrections of fixed assets and their order (2026-12-20)
+- **Completed:** "Predlozi usklađivanja" on Pregled sredstava (`AssetFixDialog`, `app/assets_fix.py`): what to book per asset
+  that does not agree, ready ones (rounding, up to 1,00) apart from those to check, and one financial order in TiM ERP for the
+  checked ones. Table `tim_asset_order` (migration 0040, applied to the local database).
+- **Checked:** on the stored data (2026 row 80: 44 suggestions, 38 ready, 6 to check; every one balances and brings the books to
+  the program); the order flow with TiM ERP and database writes replaced by stand-ins (refusals, changed state, no answer).
+- **Not checked:** no order was made in TiM ERP. The dialog was only rendered on its own in headless Chrome (real
+  suggestions, fake server), not used inside the app.
+- **PDF:** unchanged (suggestions are an action, not part of the table).
+- **Open:** other databases need `alembic upgrade head` (0040); the counter konta 5400 / 5790 / 6790 are our default, to be
+  confirmed by the user.
+
+---
+
+## 2026-12-20: Session 76: Stages of a company year, tasks, Home by stage
+
+### Completed
+- Four stages per company year (Predzaključne radnje, PB-1 / PPDG-1S, Zaključne radnje, Završeno), derived from the report steps; only the end of stage 1 is stored. Finished for one company or several at once, reopened while the preliminary report isn't done. The form is read-only until stage 1 is finished.
+- Home: a tab with its count per stage and "Sve firme"; "Po zadacima" shows the companies against every task.
+- "Zadaci" on Predzaključne radnje: 33 tasks by konto class with state, note, user and date; the list is edited on Global Settings.
+- 97 companies of Dragan's tracking table added to **2026** (rows 167-263; 45 "LZ" as PPDG-1S, 52 as PDP; referent DRAGAN, no office), through `add_company`, all in one transaction. None was in the app before (name or PIB). 2026 now has 262 companies.
+- Tested on a private copy of the database: migration up / down / up, the whole chain of steps and back, locks, task list, construct + delete of 2027 (every table identical after), and a headless browser walk over the new pages without page errors. `tsc` and `alembic check` pass. Then applied to the live database.
+
+### Changes
+- Migration 0041: `pb1_report_state.preclosing_done_by/at`, events `preclosing_done` / `preclosing_reopened`, tables `preclosing_task`, `company_task`. The two companies with a finished preliminary report (HARMONIJA CATERING ORIGINAL, JBNEVENA, both 2026) got stage 1 finished ('migration 0041').
+- New: `app/stages.py`, `use-stages.ts`, `PreClosingTasks`, `StageTable`, `TaskMatrix`, `TaskSettingsCard`. `GfiStats` removed; `GfiTableView` serves only Edit Company Data.
+- "Predaja izveštaja" is named "Zaključne radnje"; unlocking the final report warns that closing orders may already exist in TiM ERP.
+- The PDF reports: nothing changed (no value or rule of the form changed).
+- Predzaključne radnje: the page container has the full width on every tab; the content of Knjigovodstvena amortizacija stays narrow (62rem) and centred in it, its title at the table's left edge and "Osveži iz TiM ERP-a" at its right edge (user). "Završi predzaključne radnje" is also at the right end of the tabs row, besides the bottom of the page (user).
+
+### Open / next tasks
+- Next, as agreed: automatic checks of tasks from the TIM data, then suggested orders (341 to 340, 351 to 350, supplier debit balances to group 15), then stock against the stock records (needs a new TIM connection).
+- The counter konta 5400 / 5790 / 6790 of "Predlozi usklađivanja" wait for the user's confirmation.
+- The strip of the PB-1 page is wider than the page at 1536 px when a vertical scrollbar is shown (130-153 px sideways, measured in a headless browser); it was so before this work.
+- Other computers: `alembic upgrade head` (0039-0041).
+
+---
+
+## 2026-12-20: Session 77: Depreciation compared with the fixed assets
+
+### Completed
+- Knjigovodstvena amortizacija: "Poređenje sa osnovnim sredstvima" (user): per asset what should be depreciated in the year against what TiM ERP's calculations hold, with what is missing (`app/amortization_check.py`, `DepreciationCheck.tsx`). Read-only, from the stored register and calculations.
+- The rule was checked against every depreciation item of 2026 in the three stored registers (all agree to the cent). Found in the real data: LJIG, six assets activated in November 2026 without December and asset 1624 without a rate; 1. OKTOBAR, July missing for OS0005, OS0019, OS0020.
+- "Dodaj obračun od … za ostala sredstva" (user): one more calculation on the same date in TiM ERP with its items made automatically, for the assets the last one lacks; existing ones stay (`add_missing` in `app/amortization_check.py`; tim-automation: `POST /amortizacija` takes `dodatni`, needs its restart). Checked with stand-ins for TiM ERP only; the button itself not run against the real one. A second calculation on 31.07.2026 that appeared in TiM ERP for 1. OKTOBAR (not made by the app) brought the total to exactly the expected 407.599,12, so TiM ERP leaves out the assets already depreciated.
+- A click on an asset in Knjigovodstvena amortizacija opens Pregled sredstava at its row, marked (user).
+- Alarm when the fixed assets' konta hold amounts without an analytic code (user): on Preuzimanje and Predzaključne radnje > Osnovna sredstva, with the konta, amounts and orders to correct.
+- New subtab Osnovna sredstva > Poreska amortizacija (user): the tables of OA-1, OA and POA, the total recognized amount, and the three forms as PDF files from a "Štampaj PDF" menu, made by the backend (the first version printed HTML pages from the browser; replaced at the user's request). Sample data for now, marked as such; the numbers match the forms given by the user. POA has more room to sign under "Šef računovodstva" / "Direktor" (user).
+- The message after deleting an order or a calculation disappears after 6 seconds (user).
+- Depreciation calculations that are not booked are flagged: "u pripremi" golden, "vraćeno" red, with a notice on top of the tab that lists them (user).
+- A new depreciation calculation is scrolled to and highlighted for 3 seconds (also one added for the remaining assets; its note is shown on the calculation). The financial order is no longer under the calculation but in a hover card on its number in the heading (user).
+- Booked depreciation calculation: "Obriši nalog…" deletes only the financial order, the calculation stays (user); "Obriši…" is now "Obriši obračun…". Tested with stand-ins; nothing was deleted in TiM ERP.
+- "Preuzmi ponovo" in Pregled sredstava reads the register and then the synthetic report with the konto cards (before, cards of today stayed as they were); the same runs after booking a depreciation calculation (user). Tested with stand-in answers only.
+- Depreciation calculations are listed newest first, and the heading of a booked one is one row (status and order number in one badge) (user).
+- Booking a depreciation calculation (TIM API 1.6.0, `pregled_naloga`): the dialog shows the financial order that will be made (konto, analitika, duguje, potražuje, totals) and warns when it doesn't balance or differs from the calculation; the window is asked for once per opening (was twice in development). Tested with stand-in answers; nothing was booked.
+- Comparison, Meseci: an asset whose value runs out counts only the months it lasts and says "Potpuno amortizovano" (user: OS0004 showed 6, it is 1; its amount was right).
+- Home: a click on a company's name opens it, at the page of its stage (user).
+- "Nazad" (and the browser's back) shows the previous view as it was left: tab, filters, search, sorting, scroll position (user; `BackButton`, `lib/view-state.ts`; "Nazad na obrazac" of Zaključne radnje is "Nazad" too).
+- Page viewed in a headless browser with mocked answers; `tsc` passes.
+
+### Open / next tasks
+- Poreska amortizacija is connected to TiM ERP (migration 0042, tasks marked automatically, Zaključak amortizacije), tested with a fake TIM on a database copy; **not yet tried live**: the API key needs the scope `amortizacija:poreska`. Sedište and Opština for the forms are still unknown; line 2 of POA is always 0,00 (TIM gives none).
+- Write-offs during the year are depreciated up to the month of the write-off; no stored asset has one in 2026, so TiM ERP's own behaviour there is not confirmed.
+- The PDF reports: nothing changed (the comparison is not part of them).
+
+---
+
+## 2026-12-20: Session 78: Poreska amortizacija tried live
+
+### Completed
+- The new TIM API key (`tim_live_4dYBY…`) has the scope `amortizacija:poreska` (checked with TIM `GET /ja`), so the open item of session 77 is done.
+- Read live from TiM ERP, read only (nothing stored, nothing made in TiM ERP), for the three companies with a fixed assets register (2026): LJIG has no tax depreciation calculation yet ("Napravi obračun poreske amortizacije" will be offered); JBNEVENA one calculation, total 2.180.767,67 (19 assets from 2019, groups II-V empty); 1. OKTOBAR one, 693.902,06 (10 assets from 2019).
+- The app's computation (`_result`) on these answers gives TiM ERP's totals exactly; 1. OKTOBAR: book depreciation 693.902,06 = recognized, so the tax base doesn't change (tax depreciation 946.404,47, recognized only up to the book amount). The three PDF forms (OA, OA-1, POA) were built from the real data and look right.
+
+### Changes
+- `_groups` in `app/tax_depreciation.py`: an empty group's "otuđeno" was -0.0 (could print as "-0,00"); now 0.
+
+### Open / next tasks
+- "Napravi obračun poreske amortizacije" (POST, makes a calculation in TiM ERP) not run by me: to be tried by the user, e.g. on LJIG.
+- Sedište and Opština for the forms are still unknown; line 2 of POA is always 0,00.
+- `start-app.ps1` doesn't stop a leftover uvicorn worker (it runs under the base Python, not the venv path), so after stopping the reloader the old worker can keep port 8000 with old code.
+- The PDF reports: nothing changed.
+
+---
+
+## 2026-12-20: Session 79: Poreska amortizacija linked to the fixed assets register
+
+### Completed
+- Every asset in the OA-1 and POA tables of Poreska amortizacija now has its code from the fixed assets register (Pregled sredstava) in a new "Šifra" column; a click on the row opens the asset in Pregled sredstava, marked (user).
+- TiM ERP's tax depreciation tables (and TIM automatizacija's API) give only the asset's name, cut at 60 characters; the hidden page offers no code. So the link is by name (`_link` in `app/tax_depreciation.py`): exact, or the cut name as prefix; several register assets with the name are narrowed by the purchase value at the end of the year and by codes already given; never guessed. An open one shows "-" (not in the register) or "? (codes)" (ambiguous) in red with the reason as tooltip.
+- Checked on live data (read only): 1. OKTOBAR 10 / 10 and JBNEVENA 19 / 19 assets linked to the right code, including the cut names (e.g. "Stan A7.1 trosoban … Omladinskih brig" -> OS0009).
+- The check "book depreciation changed after the tax calculation" uses the code where linked (book items have it); before, a name cut by TiM ERP would never match the book item's full name and the asset would be reported as changed.
+- `tsc` passes; both servers restarted and checked.
+- Column widths of the OA-1 and POA tables (user): Šifra narrower (5rem), the amount columns a fixed 7rem (room for 9.999.999,99; were 10 % each, so in POA the columns added up to 104 % and Naziv was squeezed), #, Dana, Meseci, Stopa narrower; Naziv takes the rest and grows with the screen. Minimum table widths 76rem (OA-1) and 88rem (POA). OA (groups) and Zaključak unchanged.
+
+- A click on an asset's name in the OA-1 / POA tables opens a side panel (user; `TaxAssetSheet`, shadcn Sheet, right side) with all the asset's data: its row of the tax calculation, then everything of its card in TiM ERP's register (Šifra, Naziv, Količina, Grupa, Poreska grupa, Stopa / Poreska stopa, dates of purchase / activation / write-off / disposal, Dobavljač, Organizaciona jedinica, Kreirao / Izmenio; Nabavna, Ispravka at the start of the year, Ispravka, Sadašnja vrednost; the three konta; Početno stanje; Stavke obračuna with totals, the year's rows tinted; Napomena; any field without a label under "Ostali podaci", so nothing is left out), a badge U upotrebi / Otpisano and "Prikaži u pregledu sredstava". Data from the stored register the page already holds (no new request). The row as a whole no longer opens Pregled sredstava: the code does, the name opens the panel. An unlinked asset shows its tax row and why the register data is missing. `tsc` passes; not seen in the browser.
+
+### Changes
+- API: `code`, `candidates` on the OA-1 / POA assets, `code` on `outdated`, `has_register` on the answer.
+- The PDF forms: nothing changed (the official OA-1 / POA layouts have no code column).
+
+### Open / next tasks
+- Not yet looked at in the browser with real data on the page (no tax depreciation stored in the database yet: "Osveži iz TiM ERP-a" on the tab stores it).
+
+---
+
+## 2026-12-20: Session 80: "Usaglasiti osnovna sredstva sa finansijama" checked automatically
+
+### Completed
+- The task `assets_books` of Predzaključne radnje is finished by the app when the fixed assets agree with the books, as Pregled sredstava shows it (user): register read completely and not empty, every asset konto's analytic card fetched, every konto's balance equal to the program's sum, every asset "Slaže se" (written-off assets count too). Otherwise the task shows why: "Osnovna sredstva nisu preuzeta do kraja", "Nema osnovnih sredstava", "Nisu preuzete kartice konta: …", "Ne slaže se (sredstava: n, konta: m)". As with the other automatic tasks, it only finishes an open task and reopens only one it finished itself; a state set by a person stays; only in stage 1.
+- Checked on live data, read only: 1. OKTOBAR agrees (already marked done by a person, so unchanged), LJIG doesn't (163 assets, 7 konta), JBNEVENA's asset konto cards (0110, 0119, 0220, 0229, 0230, 0239) are not fetched yet.
+
+### Changes
+- `reconciliation` in `app/tim_assets.py` split: `reconcile(session, cy)` does the work (used by the task), the old function wraps it.
+- `sync_tasks` now also runs after a register page is stored (`fetch_assets`), after "Amortizacija do" is changed (`set_until`) and after a konto's analytic card is stored (`_fetch_konto` in `app/tim.py`, so also on every report fetch and after a correction order re-reads the konta).
+- `sync_tasks` also runs when a company's task list is loaded (`get_company_tasks` in `app/stages.py`), so opening Zadaci brings the automatic tasks up to date (the user had set this task of 1. OKTOBAR open to see it checked).
+- The PDF reports: nothing changed.
+
+### Open / next tasks
+- The write path (the task actually set to done) not run by me: on the dev database it would write; the sync logic itself is the one of the other two automatic tasks. Opening Zadaci of 1. OKTOBAR should now mark it done.
+
+---
+
+## 2026-12-20: Session 81: Depreciation in the Poreski bilans from Predzaključne radnje
+
+### Completed
+- The two depreciation lines of the form are filled automatically (user): PDP line 20 / PPDG-1S line 21 (Ukupan iznos amortizacije obračunat u finansijskim izveštajima) = the book depreciation of Knjigovodstvena amortizacija; PDP line 21 / PPDG-1S line 22 (… koji se priznaje za poreske svrhe) = the tax depreciation recognized (OA-1 + OA + POA) of Poreska amortizacija. Ostvareni iznosi, so the overrun (D - C, C empty) carries them into the tax base as before (+20 / -21).
+- Written into every report not marked as done, also while Predzaključne radnje are open, after every depreciation action (read from TiM ERP, make, book, delete a calculation or its order, add a calculation for the remaining assets) and when the form is opened (these two lines whenever they differ). A line whose source has nothing (never read, no calculation) is left alone; the konto-based fill no longer writes them.
+- On the form the two fields show a mark and are not typed into: a click opens "Amortizacija u poreskom bilansu" (`Pb1DepreciationDialog`): the two amounts and their difference (what it does to the tax base), the book calculations (date, kind, status, order, amount; unbooked ones flagged), the tax depreciation by form (OA-1, OA, POA, recognized total, the tax amount before the POA cap), TiM ERP's warnings, and buttons to the two subtabs of Predzaključne radnje.
+- Checked read only on live data: 1. OKTOBAR book 693.902,06 = recognized 693.902,06 (difference 0); LJIG book 11.688.511,41, no tax calculation yet (only line 20 filled); JBNEVENA (PPDG-1S, rows 129 / 130 = lines 21 / 22) nothing read yet. While I worked, the dev server reloaded the new code and opening the form of 1. OKTOBAR wrote both lines into its preliminary report (19:28, user luka): the feature working live.
+- `tsc` passes; both servers restarted, the new endpoint served.
+
+### Changes
+- New `app/pb1_depreciation.py` (`GET .../pb1-depreciation`, `fill_depreciation`, `wanted_values`), `use-pb1-depreciation.ts`, `Pb1DepreciationDialog.tsx`; `Pb1Table` prop `linked`, `FieldCell` props `onActivate` / `title`.
+- `fill_missing` (app/tim.py) now also fills while Predzaključne radnje are open (it skipped every report then, though the fetch's own fill writes then too) and writes automatically (`automatic=True`).
+- The PDF reports: the two lines show the values written (no change to the report itself).
+
+### Open / next tasks
+- A value typed by hand into these two lines before is overwritten by the depreciation once its source has a value.
+- When every depreciation calculation is deleted, line 20 keeps its last value (nothing to write); to be decided whether it should become 0.

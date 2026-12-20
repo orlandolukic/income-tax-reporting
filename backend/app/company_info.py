@@ -21,6 +21,7 @@ from app.auth import require_user
 from app.db import session_scope
 from app.logging_config import get_logger
 from app.models import ChangeLog, Company, CompanyYear, Pb1ReportState
+from app.stages import stage_of
 
 logger = get_logger(__name__)
 
@@ -40,6 +41,7 @@ class CompanyInfo(BaseModel):
     can_change_type: bool
     change_type_reason: str | None = None
     preliminary_done: bool = False
+    preclosing_done: bool = False  # stage 1 finished: the form can be edited
 
 
 class FormTypeIn(BaseModel):
@@ -61,7 +63,7 @@ def _info(session, cy: CompanyYear) -> CompanyInfo:
     return CompanyInfo(
         year=cy.year, row=cy.source_row, name=company.name if company else "", pib=company.pib if company else None,
         form_type=form_type, form_label="PPDG-1S" if form_type == "ppdg" else "PB-1",
-        can_change_type=not done, preliminary_done=done,
+        can_change_type=not done, preliminary_done=done, preclosing_done=stage_of(state) != "pre",
         change_type_reason=(
             "Tip firme se može promeniti samo dok preliminarni izveštaj nije označen kao gotov." if done else None
         ),

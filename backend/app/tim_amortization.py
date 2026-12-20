@@ -20,7 +20,8 @@ in Global Settings needs it, else TIM answers 403):
    shows what TiM ERP really holds (if that read fails, the new calculation is added to the stored
    list). TIM refuses with 409 `obracun_postoji` (a depreciation on that date or later exists),
    409 `obracun_u_toku` (another request is making one), 422 `nema_stavki` (saved, but TiM ERP
-   made no items); its Serbian message is passed on.
+   made no items); its Serbian message is passed on. With "dodatni": true (user, 2026-12-20) a date
+   that has a calculation gets one more, for the assets it lacks (app/amortization_check.py).
 
 CALC = {"id", "datum": "YYYY-MM-DD", "vrsta": "Amortizacija" | "Otpis" | "Korekcija",
 "status": "knjiženo" | "u pripremi" | ..., "nabavna_vrednost", "ispravka_vrednosti",
@@ -34,7 +35,10 @@ made-up calculations (VELIKI PROMET starts with a booked and an unbooked one).
    "vrednost"}], "dugme"}, "poruke_tim_erp"}}`; without it the button is pressed and
    `{"podaci": {"obracun" (status knjiženo), "proknjizeno", "veze": [link texts], "prozor",
    "poruke_tim_erp"}}`. Errors: 404 nije_pronadjeno, 409 obracun_proknjizen / obracun_u_toku,
-   422 nema_stavki / nije_proknjizeno. The financial order the booking made is found in `veze`
+   422 nema_stavki / nije_proknjizeno. Since TIM API 1.6.0 (2026-12-20) also `pregled_naloga`, the
+   financial order the window announces: {"datum", "datum_izbor", "raspodela_po_org_jedinicama",
+   "duguje", "potrazuje", "saldo", "zbir_stavki_slaze", "stavke": [{"konto", "analiticka_sifra",
+   "analitika", "duguje", "potrazuje"}]}; null when TIM couldn't read it. The financial order the booking made is found in `veze`
    (order numbers like OSAM00012) and read with app/tim.py `fetch_order` (scope `nalozi:citanje`);
    it is stored with the booking (`data["knjizenja"][calc id]`) and kept by later reads, since
    TIM's GET doesn't return the links.
@@ -44,7 +48,8 @@ made-up calculations (VELIKI PROMET starts with a booked and an unbooked one).
    and isn't booked (else 409 `ima_finansijski_nalog`; 422 `nije_obrisano` when TiM ERP didn't
    delete it) -> `{"podaci": {"obrisano": CALC, "poruke_tim_erp"}}`; then the year is read again.
    GET gives each CALC `finansijski_nalog` (its order number, None) and `moze_se_obrisati`.
-5. Undoing a booking, only as the first step of deleting (user, 2026-12-19: no separate action):
+5. Undoing a booking, as the first step of deleting, or alone (`delete_booking`, "Obriši nalog…";
+   user, 2026-12-20: the calculation stays):
    the calculation's financial order is deleted by its number, `DELETE /firme/{id}/nalozi?nalog=&godina=`
    (scope `nalozi:unos`; only an order "u pripremi", another status is 409 `brisanje_odbijeno`,
    passed on) -> `{"podaci": {"obrisano": [...]}}` (empty: not found, `napomena`).
@@ -62,6 +67,7 @@ from app.auth import require_user
 from app.db import session_scope
 from app.logging_config import get_logger
 from app.models import TimAmortization
+from app.task_auto import sync_tasks
 from app.tim import REPORT_TIMEOUT, TimError, TimOrder, _call, _company_year, fetch_order
 from app.tim_closing import _tim_company
 
@@ -118,6 +124,7 @@ class AmortizationOut(BaseModel):
     fetched_by: str | None = None
     fetched_at: str | None = None
     bookings: dict[str, AmortizationBooking] = {}  # by calculation id
+    made: str | None = None  # the id of the calculation this request made: the page scrolls to it
 
 
 def month_end(day: date) -> date:
@@ -163,6 +170,18 @@ def _tim(url: str, key: str, company: str, year: int, method: str = "GET", body:
                  timeout=REPORT_TIMEOUT, method=method, body=body)
 
 
+def _rekeyed(bookings: dict, calcs: list[dict]) -> dict:
+    """The stored bookings under the calculations' present ids: an id holds the place among the
+    calculations of one day, which changes when another is added; the order number doesn't."""
+    ids = {str(c.get("finansijski_nalog") or "").strip(): c.get("id") for c in calcs}
+    out = {}
+    for calc_id, booking in bookings.items():
+        numbers = [str(o.get("nalog") or "").strip() for o in booking.get("orders") or []]
+        now = next((ids[n] for n in numbers if n and ids.get(n)), calc_id)
+        out[now] = {**booking, "calc_id": now}
+    return out
+
+
 def _store(year: int, row: int, answer: dict, user: str) -> AmortizationOut:
     data = {
         "tim_company": (answer.get("firma") or {}).get("naziv"),
@@ -176,8 +195,10 @@ def _store(year: int, row: int, answer: dict, user: str) -> AmortizationOut:
         if found is None:
             session.add(TimAmortization(company_year_id=cy.id, data=data, fetched_by=user, fetched_at=now))
         else:
-            data["knjizenja"] = (found.data or {}).get("knjizenja") or {}  # the bookings stay (GET has no links)
+            # The bookings stay (GET has no links)
+            data["knjizenja"] = _rekeyed((found.data or {}).get("knjizenja") or {}, data["obracuni"])
             found.data, found.fetched_by, found.fetched_at = data, user, now
+        sync_tasks(session, cy, user)
     return _output(year, data, user, now)
 
 
@@ -209,28 +230,30 @@ def parse_date(text: str, year: int) -> date:
     return day
 
 
-def make_amortization(year: int, row: int, request: AmortizationIn, user: str) -> AmortizationOut:
+def make_amortization(year: int, row: int, request: AmortizationIn, user: str, extra: bool = False) -> AmortizationOut:
     """A new depreciation calculation in TiM ERP with its items made automatically, then the
-    year's calculations read back."""
+    year's calculations read back. `extra`: also when that date has one already."""
     day = parse_date(request.datum, year)
     url, key, company = _tim_company(year, row)
-    answer = _tim(url, key, company, year, method="POST", body={"datum": day.isoformat()})
+    answer = _tim(url, key, company, year, method="POST",
+                  body={"datum": day.isoformat(), **({"dodatni": True} if extra else {})})
     data = answer.get("podaci") or {}
     made = data.get("obracun")
     logger.info("Depreciation calculation of row %d (%s) on %s made by '%s' (continued: %s, TiM ERP: %s)",
                 row, year, day, user, data.get("nastavljen"), data.get("poruke_tim_erp") or "-")
+    made_id = (made or {}).get("id")
     try:
-        return read_amortization(year, row, user)
+        return read_amortization(year, row, user).model_copy(update={"made": made_id})
     except TimError as exc:
         # The calculation exists in TiM ERP; the read back failed: keep it with the stored ones.
         logger.warning("Depreciation of row %d (%s) not read back after making it: %s", row, year, exc)
         with session_scope() as session:
             found = session.get(TimAmortization, _company_year(session, year, row).id)
             stored = dict(found.data) if found is not None else {}
-        calcs = [c for c in stored.get("obracuni") or [] if c.get("id") != (made or {}).get("id")]
+        calcs = [c for c in stored.get("obracuni") or [] if extra or c.get("id") != made_id]
         merged = {"firma": answer.get("firma"), "preuzeto": answer.get("napravljeno"),
                   "podaci": {"obracuni": calcs + ([made] if made else [])}}
-        return _store(year, row, merged, user)
+        return _store(year, row, merged, user).model_copy(update={"made": made_id})
 
 
 class BookingIn(BaseModel):
@@ -248,9 +271,31 @@ class BookingWindow(BaseModel):
     dugme: str | None = None  # the button that is pressed when booking
 
 
+class BookingOrderItem(BaseModel):
+    konto: str = ""
+    analiticka_sifra: str | None = None
+    analitika: str | None = None
+    duguje: float = 0.0
+    potrazuje: float = 0.0
+
+
+class BookingOrder(BaseModel):
+    """The financial order the booking will make (TIM's `pregled_naloga`)."""
+
+    datum: str | None = None  # ISO
+    raspodela_po_org_jedinicama: bool | None = None
+    duguje: float = 0.0
+    potrazuje: float = 0.0
+    saldo: float = 0.0
+    zbir_stavki_slaze: bool | None = None  # TIM: the items add up to the window's totals
+    stavke: list[BookingOrderItem] = []
+
+
 class BookingPreviewOut(BaseModel):
     calc: AmortizationCalc | None = None
     window: BookingWindow = BookingWindow()
+    order: BookingOrder | None = None  # None: not read (an older TIM, or the window's table wasn't readable)
+    problems: list[str] = []  # why the order looks wrong; a warning, booking stays possible
     messages: list[str] = []
 
 
@@ -270,11 +315,28 @@ def _booking_call(year: int, row: int, calc_id: str, preview: bool) -> dict:
                  timeout=REPORT_TIMEOUT, method="POST", body={"id": calc_id, "samo_pregled": preview})
 
 
+def order_problems(order: BookingOrder, calc: AmortizationCalc | None) -> list[str]:
+    """What doesn't add up in the order the booking would make."""
+    def rsd(value: float) -> str:
+        return f"{value:,.2f}".translate(str.maketrans(",.", ".,"))
+
+    found = []
+    if abs(order.duguje - order.potrazuje) >= 0.005:
+        found.append(f"Nalog nije u ravnoteži: duguje {rsd(order.duguje)}, potražuje {rsd(order.potrazuje)}.")
+    if calc is not None and abs(order.duguje - calc.ispravka_vrednosti) >= 0.005:
+        found.append(f"Nalog je na {rsd(order.duguje)}, a obračun na {rsd(calc.ispravka_vrednosti)}.")
+    if order.zbir_stavki_slaze is False:
+        found.append("Prikazane stavke ne daju ukupan iznos naloga (možda nisu sve pročitane).")
+    return found
+
+
 def preview_booking(year: int, row: int, request: BookingIn) -> BookingPreviewOut:
     """TiM ERP's window "Knjiženje" of the calculation, opened and left (nothing booked)."""
     data = _booking_call(year, row, request.id, preview=True).get("podaci") or {}
+    calc = AmortizationCalc.model_validate(data["obracun"]) if data.get("obracun") else None
+    order = BookingOrder.model_validate(data["pregled_naloga"]) if data.get("pregled_naloga") else None
     return BookingPreviewOut(
-        calc=AmortizationCalc.model_validate(data["obracun"]) if data.get("obracun") else None,
+        calc=calc, order=order, problems=order_problems(order, calc) if order else [],
         window=BookingWindow.model_validate(data.get("prozor") or {}),
         messages=[str(m) for m in data.get("poruke_tim_erp") or []],
     )
@@ -334,6 +396,7 @@ def book_amortization(year: int, row: int, request: BookingIn, user: str) -> Amo
             session.add(TimAmortization(company_year_id=cy.id, data=stored, fetched_by=user, fetched_at=now))
         else:
             found.data = stored
+        sync_tasks(session, cy, user)
         fetched_by = found.fetched_by if found is not None else user
         fetched_at = found.fetched_at if found is not None else now
     return _output(year, stored, fetched_by, fetched_at)
@@ -355,7 +418,8 @@ def _forget(year: int, row: int, calc_id: str, user: str, drop_calc: bool) -> Am
     except TimError as exc:
         logger.warning("Depreciation of row %d (%s) not read back after changing %s: %s", row, year, calc_id, exc)
     with session_scope() as session:
-        found = session.get(TimAmortization, _company_year(session, year, row).id)
+        cy = _company_year(session, year, row)
+        found = session.get(TimAmortization, cy.id)
         if found is None:
             return _output(year, None)
         stored = dict(found.data)
@@ -363,7 +427,32 @@ def _forget(year: int, row: int, calc_id: str, user: str, drop_calc: bool) -> Am
             stored["obracuni"] = [c for c in stored.get("obracuni") or [] if c.get("id") != calc_id]
         stored["knjizenja"] = {k: v for k, v in (stored.get("knjizenja") or {}).items() if k != calc_id}
         found.data = stored
+        sync_tasks(session, cy, user)
         return _output(year, stored, found.fetched_by, found.fetched_at)
+
+
+def _delete_order(url: str, key: str, company: str, year: int, row: int, calc_id: str, order: str, user: str) -> bool:
+    """Deletes the calculation's financial order in TiM ERP (only "u pripremi"; refused = nothing
+    changed). False: TiM ERP has no such order."""
+    answer = _call(url, key, f"/firme/{company}/nalozi", {"nalog": order, "godina": year},
+                   timeout=REPORT_TIMEOUT, method="DELETE")
+    found = bool((answer.get("podaci") or {}).get("obrisano"))
+    logger.info("Depreciation calculation %s (row %d, %s), '%s': order %s %s",
+                calc_id, row, year, user, order, "deleted" if found else "not found")
+    return found
+
+
+def delete_booking(year: int, row: int, calc_id: str, user: str) -> DeletedOut:
+    """Deletes only the calculation's financial order (user, 2026-12-20): the booking is undone, the
+    calculation with its items stays. The year is read again and the stored booking dropped."""
+    calc_id = _check_id(calc_id, year)
+    order = _order_of(year, row, calc_id)
+    url, key, company = _tim_company(year, row)
+    found = _delete_order(url, key, company, year, row, calc_id, order, user)
+    out = _forget(year, row, calc_id, user, drop_calc=False)
+    note = (f"Finansijski nalog {order} je obrisan u TiM ERP-u. Obračun amortizacije nije obrisan." if found else
+            f"Nalog {order} ne postoji u TiM ERP-u (možda je već obrisan). Ništa nije obrisano.")
+    return DeletedOut(order_deleted=order if found else None, note=note, amortization=out)
 
 
 def delete_amortization(year: int, row: int, calc_id: str, user: str) -> DeletedOut:
@@ -380,12 +469,7 @@ def delete_amortization(year: int, row: int, calc_id: str, user: str) -> Deleted
     url, key, company = _tim_company(year, row)
     order_deleted = None
     if order:
-        answer = _call(url, key, f"/firme/{company}/nalozi", {"nalog": order, "godina": year},
-                       timeout=REPORT_TIMEOUT, method="DELETE")
-        found = [str(n) for n in (answer.get("podaci") or {}).get("obrisano") or []]
-        order_deleted = order if found else None
-        logger.info("Removing depreciation calculation %s (row %d, %s) by '%s': order %s %s",
-                    calc_id, row, year, user, order, "deleted" if found else "not found")
+        order_deleted = order if _delete_order(url, key, company, year, row, calc_id, order, user) else None
     try:
         data = _call(url, key, TIM_PATH.format(company=company), {"godina": year, "id": calc_id},
                      timeout=REPORT_TIMEOUT, method="DELETE").get("podaci") or {}
@@ -420,6 +504,14 @@ def _order_of(year: int, row: int, calc_id: str) -> str:
                    f"Za obračun {calc_id} nije poznat finansijski nalog. Osvežite obračune iz TiM ERP-a.")
 
 
+def _filled(result, year: int, row: int, user: str):
+    """The depreciation lines of the Poreski bilans follow the change (app/pb1_depreciation.py)."""
+    from app.pb1_depreciation import fill_depreciation  # noqa: PLC0415
+
+    fill_depreciation(year, row, user)
+    return result
+
+
 def _http(action: str, year: int, row: int, user: str, run):
     try:
         return run()
@@ -436,14 +528,14 @@ def get_amortization(year: int, row: int, username: str = Depends(require_user))
 @router.post("/refresh")
 def refresh_amortization(year: int, row: int, username: str = Depends(require_user)) -> AmortizationOut:
     return _http("Reading the depreciation from TIM", year, row, username,
-                 lambda: read_amortization(year, row, username))
+                 lambda: _filled(read_amortization(year, row, username), year, row, username))
 
 
 @router.post("")
 def post_amortization(year: int, row: int, request: AmortizationIn,
                       username: str = Depends(require_user)) -> AmortizationOut:
     return _http("Making a depreciation calculation", year, row, username,
-                 lambda: make_amortization(year, row, request, username))
+                 lambda: _filled(make_amortization(year, row, request, username), year, row, username))
 
 
 @router.post("/booking-preview")
@@ -456,10 +548,16 @@ def post_booking_preview(year: int, row: int, request: BookingIn,
 @router.post("/booking")
 def post_booking(year: int, row: int, request: BookingIn, username: str = Depends(require_user)) -> AmortizationOut:
     return _http("Booking a depreciation calculation", year, row, username,
-                 lambda: book_amortization(year, row, request, username))
+                 lambda: _filled(book_amortization(year, row, request, username), year, row, username))
 
 
 @router.delete("")
 def remove_amortization(year: int, row: int, id: str, username: str = Depends(require_user)) -> DeletedOut:
     return _http("Deleting a depreciation calculation", year, row, username,
-                 lambda: delete_amortization(year, row, id, username))
+                 lambda: _filled(delete_amortization(year, row, id, username), year, row, username))
+
+
+@router.delete("/booking")
+def remove_booking(year: int, row: int, id: str, username: str = Depends(require_user)) -> DeletedOut:
+    return _http("Deleting the financial order of a depreciation calculation", year, row, username,
+                 lambda: _filled(delete_booking(year, row, id, username), year, row, username))

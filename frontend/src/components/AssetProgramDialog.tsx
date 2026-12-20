@@ -11,8 +11,9 @@ const day = (iso: string | null) => (iso ? iso.slice(0, 10).split("-").reverse()
 
 /**
  * The asset's calculation items in the fixed assets program (user, 2026-12-19): opened from the
- * program's Ispravka vrednosti. Each item with the status of its calculation in TiM ERP; an item of
- * a calculation that is not booked is struck through and not counted.
+ * program's Nabavna, Ispravka or Sadašnja vrednost. Each item with the status of its calculation in TiM ERP; an item of
+ * a calculation that is not booked, or depreciation after the date set, is struck through and not
+ * counted.
  */
 export function AssetProgramDialog({ target, onClose }: { target: AssetProgramTarget; onClose: () => void }) {
   const total = (kind: "nabavna" | "ispravka", onlyCounted: boolean) =>
@@ -35,11 +36,11 @@ export function AssetProgramDialog({ target, onClose }: { target: AssetProgramTa
           <div className="overflow-auto rounded-md border">
             <table className="w-full table-fixed text-sm">
               <colgroup>
-                <col className="w-[16%]" />
-                <col className="w-[24%]" />
-                <col className="w-[20%]" />
-                <col className="w-[20%]" />
-                <col className="w-[20%]" />
+                <col className="w-[13%]" />
+                <col className="w-[18%]" />
+                <col className="w-[35%]" />
+                <col className="w-[17%]" />
+                <col className="w-[17%]" />
               </colgroup>
               <TableHeader className="bg-muted">
                 <TableRow>
@@ -56,15 +57,16 @@ export function AssetProgramDialog({ target, onClose }: { target: AssetProgramTa
                     <TableCell className="border-r tabular-nums">{day(i.datum)}</TableCell>
                     <TableCell className="border-r whitespace-normal">{i.vrsta ?? "-"}</TableCell>
                     <TableCell className="border-r">
-                      {i.status ? (
+                      {i.status || !i.counted ? (
                         <Badge
                           variant="outline"
                           className={cn(
                             i.counted ? "border-success/40 text-success" : "border-destructive/40 text-destructive",
                           )}
                         >
-                          {i.status}
-                          {!i.counted && " · ne računa se"}
+                          {[i.status, i.reason === "after" && "posle datuma", !i.counted && "ne računa se"]
+                            .filter(Boolean)
+                            .join(" · ")}
                         </Badge>
                       ) : (
                         <span className="text-muted-foreground">-</span>
@@ -95,12 +97,20 @@ export function AssetProgramDialog({ target, onClose }: { target: AssetProgramTa
                 )}
                 <TableRow>
                   <TableCell colSpan={3} className="border-r font-semibold">
-                    {anyLeftOut ? "Ukupno bez neproknjiženih obračuna" : "Ukupno"}
+                    {anyLeftOut ? "Ukupno (stavke koje se računaju)" : "Ukupno"}
                   </TableCell>
                   <TableCell className="border-r text-end font-semibold tabular-nums">
                     {formatAmount(total("nabavna", true))}
                   </TableCell>
                   <TableCell className="text-end font-semibold tabular-nums">{formatAmount(total("ispravka", true))}</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell colSpan={4} className="border-r font-semibold">
+                    Sadašnja vrednost (nabavna - ispravka)
+                  </TableCell>
+                  <TableCell className="text-end font-semibold tabular-nums">
+                    {formatAmount(Math.round((total("nabavna", true) - total("ispravka", true)) * 100) / 100)}
+                  </TableCell>
                 </TableRow>
               </TableFooter>
             </table>

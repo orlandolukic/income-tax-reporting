@@ -14,6 +14,7 @@ const logger = getLogger("timAmortization");
  * `POST .../booking` {id} = book it; the financial order it made is read and kept with it;
  * `DELETE ...?id=` = remove a calculation: a booked one's financial order is deleted first (the
  * booking undone), then the calculation, in one request; then read back;
+ * `DELETE .../booking?id=` = delete only the financial order, the calculation stays;
  */
 export type AmortizationItem = {
   sifra: string;
@@ -46,7 +47,25 @@ export type AmortizationBooking = {
   booked_at: string;
 };
 
+/** The financial order the booking will make, as TiM ERP's window announces it. */
+export type BookingOrder = {
+  datum?: string | null; // ISO
+  raspodela_po_org_jedinicama?: boolean | null;
+  duguje: number;
+  potrazuje: number;
+  saldo: number;
+  stavke: {
+    konto: string;
+    analiticka_sifra?: string | null;
+    analitika?: string | null;
+    duguje: number;
+    potrazuje: number;
+  }[];
+};
+
 export type BookingPreview = {
+  order?: BookingOrder | null; // null: not read; the window's own fields are shown then
+  problems: string[]; // what doesn't add up in the order
   calc?: AmortizationCalc | null;
   window: { naslov?: string | null; polja: { naziv: string; vrednost: string }[]; dugme?: string | null };
   messages: string[];
@@ -61,7 +80,11 @@ export type AmortizationState = {
   fetched_by?: string | null;
   fetched_at?: string | null;
   bookings: Record<string, AmortizationBooking>;
+  made?: string | null; // the id of the calculation just made (only in that answer)
 };
+
+/** How long the message about a deletion stays (user, 2026-12-20). */
+const NOTICE_MS = 6000;
 
 async function readError(res: Response): Promise<string> {
   const detail = (await res.json().catch(() => null))?.detail;
@@ -77,9 +100,17 @@ export function useTimAmortization(year: number, row: number) {
   const base = `/api/reporting-years/${year}/companies/${row}/tim-amortization`;
   const [state, setState] = useState<AmortizationState | null>(null);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState<"refresh" | "make" | "book" | "remove" | null>(null);
+  const [busy, setBusy] = useState<"refresh" | "make" | "book" | "remove" | "removeOrder" | "missing" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null); // what deleting did
+  const [notice, setNotice] = useState<string | null>(null); // what deleting / adding did
+
+  // What a deletion did goes away by itself; the note on a calculation just added stays (it can hold a warning).
+  const made = state?.made ?? null;
+  useEffect(() => {
+    if (!notice || made) return;
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice, made]);
 
   const request = useCallback(
     async (path: string, init?: RequestInit): Promise<AmortizationState | null> => {
@@ -117,6 +148,7 @@ export function useTimAmortization(year: number, row: number) {
   const make = useCallback(
     async (datum: string) => {
       setBusy("make");
+      setNotice(null);
       try {
         return (
           (await request("", {
@@ -181,20 +213,21 @@ export function useTimAmortization(year: number, row: number) {
     [request],
   );
 
-  const remove = useCallback(
-    async (id: string) => {
-      setBusy("remove");
+  /** A change of several steps in TiM ERP that answers with a note and the calculations. */
+  const change = useCallback(
+    async (kind: "remove" | "removeOrder" | "missing", url: string, init: RequestInit) => {
+      setBusy(kind);
       setNotice(null);
       try {
-        const res = await fetch(`${base}?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+        const res = await fetch(url, init);
         if (res.status === 401) {
           expired.current();
           return false;
         }
         if (!res.ok) {
           const err = await readError(res);
-          logger.warning(`Deleting depreciation calculation ${id} failed: ${err}`);
-          // Part of it may be done (the order deleted, the calculation not): show what is stored now.
+          logger.warning(`Changing the depreciation calculation (${kind}) failed: ${err}`);
+          // Part of it may be done (e.g. the order deleted, the calculation not): show what is stored now.
           const stored = await fetch(base).catch(() => null);
           if (stored?.ok) setState((await stored.json()) as AmortizationState);
           setError(err);
@@ -206,7 +239,7 @@ export function useTimAmortization(year: number, row: number) {
         setNotice(body.note ?? null);
         return true;
       } catch (err) {
-        logger.error("Deleting the depreciation calculation failed", err);
+        logger.error(`Changing the depreciation calculation (${kind}) failed`, err);
         setError("Server nije dostupan.");
         return false;
       } finally {
@@ -215,6 +248,20 @@ export function useTimAmortization(year: number, row: number) {
     },
     [base],
   );
+
+  const remove = useCallback(
+    (id: string) => change("remove", `${base}?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
+    [base, change],
+  );
+
+  /** Deletes only the financial order of a booked calculation; the calculation stays (user, 2026-12-20). */
+  const removeOrder = useCallback(
+    (id: string) => change("removeOrder", `${base}/booking?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
+    [base, change],
+  );
+
+  /** One more calculation on the last one's date, for the assets it does not contain. */
+  const addMissing = useCallback(() => change("missing", `${base}/missing`, { method: "POST" }), [base, change]);
 
   // On opening: what was read last; if nothing yet, read it from TiM ERP at once.
   useEffect(() => {
@@ -238,5 +285,5 @@ export function useTimAmortization(year: number, row: number) {
     };
   }, [request, refresh]);
 
-  return { state, loading, busy, error, notice, refresh, make, previewBooking, book, remove };
+  return { state, loading, busy, error, notice, refresh, make, previewBooking, book, remove, removeOrder, addMissing };
 }

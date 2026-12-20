@@ -263,7 +263,13 @@ class Pb1Form:
 
     @property
     def locked(self) -> bool:
-        """Nothing can be changed: the preliminary report once done, the final one until created
+        """Nothing can be typed in: the report is locked, or "Predzaključne radnje" of the company are not
+        finished yet (user, 2026-12-20; app/stages.py)."""
+        return self.report_locked or not self.state.preclosing_done
+
+    @property
+    def report_locked(self) -> bool:
+        """The report's values don't change any more: the preliminary report once done, the final one until created
         and while marked as done."""
         if self.report == PRELIMINARY:
             return self.state.preliminary_done
@@ -870,14 +876,17 @@ def _head_result_value(form: Pb1Form, calc: Calculator) -> CellValue:
 
 def save_pb1_cell(
     year: int, row: int, tab: str, cell_row: int, column: str, value: float | str | None, user: str,
-    report: str | None = None,
+    report: str | None = None, automatic: bool = False,
 ) -> Pb1CellUpdateResult:
     """Saves one field of a company's PB-1 form in one of its reports (see load_pb1_form): the
     service behind the API, also meant for automated filling. Amounts are saved for the company
     and report, template fields for every company. Saving the value shown before any edit
-    removes the edit (in the final report the copied value is kept). Raises Pb1EditError."""
+    removes the edit (in the final report the copied value is kept). `automatic`: written by the fetch
+    of the TIM report, which is allowed before "Predzaključne radnje" are finished too. Raises Pb1EditError."""
     form = load_pb1_form(year, row, tab, user, report=report)
-    if form.locked:
+    if form.locked and not form.report_locked and not automatic:
+        raise Pb1EditError(status.HTTP_409_CONFLICT, "Obrazac je zaključan dok se predzaključne radnje ne završe.")
+    if form.report_locked:
         raise Pb1EditError(
             status.HTTP_409_CONFLICT,
             "Preliminarni izveštaj je gotov i više se ne menja." if form.report == PRELIMINARY
@@ -1483,6 +1492,8 @@ def mark_preliminary_done(year: int, row: int, user: str) -> Pb1ReportStateOut:
     the final report can be created, and Home "Preliminarni" becomes 1. Raises Pb1EditError."""
     form = load_pb1_form(year, row, DEFAULT_TAB, user, report=PRELIMINARY)
     if not form.state.preliminary_done:
+        if not form.state.preclosing_done:
+            raise Pb1EditError(status.HTTP_409_CONFLICT, "Najpre završite predzaključne radnje firme.")
         try:
             form.store.mark_preliminary_done(year, form.company_key, user)
         except Pb1StoreError as exc:

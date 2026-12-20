@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { AlertTriangle, BookCheck, ChevronDown, CalendarCheck, FileText, Info, Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AlertTriangle, BookCheck, ChevronDown, CalendarCheck, FileX2, Info, Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,14 +32,17 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { OrderView } from "@/components/KontoAnalytic";
+import { AssetCode, assetRow, DepreciationCheck } from "@/components/DepreciationCheck";
+import { NalogHover, useOrders } from "@/components/KontoAnalytic";
 import { formatAmount } from "@/components/TimAccounts";
 import {
   type AmortizationBooking,
   type AmortizationCalc,
+  type BookingOrder,
   type BookingPreview,
   useTimAmortization,
 } from "@/hooks/use-tim-amortization";
+import { calculations } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 
 const isoDate = (iso?: string | null) => {
@@ -49,6 +52,15 @@ const isoDate = (iso?: string | null) => {
 
 /** TiM ERP's status of a booked calculation is "knjiženo". */
 const isBooked = (calc: AmortizationCalc) => (calc.status ?? "").toLowerCase().startsWith("knji");
+
+/** "vraćeno": its financial order was deleted in TiM ERP after it had been booked. */
+const isReturned = (calc: AmortizationCalc) => (calc.status ?? "").toLowerCase().startsWith("vra");
+/** The colours of an unbooked calculation: returned red, in preparation golden (user, 2026-12-20). */
+const flagColors = (calc: AmortizationCalc) =>
+  isReturned(calc)
+    ? "border-destructive/40 bg-destructive/10 text-destructive"
+    : "border-brand-accent bg-brand-accent/25 text-foreground";
+const cardId = (calc: AmortizationCalc) => `obracun-${calc.id}`;
 
 const when = (at: string) => new Date(at).toLocaleString("sr-Latn-RS", { dateStyle: "short", timeStyle: "short" });
 
@@ -80,20 +92,51 @@ const monthsTo = (iso: string) => Number(iso.slice(5, 7)) || 0;
  * calculation is made (date = the last day of a month, a later one covers several months; its
  * items are made automatically by TiM ERP). An unbooked calculation can be booked (Opcije >
  * "Knjiženje"; TiM ERP's booking window is shown first); the financial order the booking made is
- * shown under it. Read through TIM automatizacija.
+ * shown on hover over its number in the heading. Read through TIM automatizacija.
  */
-export function PreClosingDepreciation({ year, row }: { year: number; row: number }) {
+export function PreClosingDepreciation({
+  year,
+  row,
+  assetsReading,
+  assetsFetchedAt,
+  hasAsset,
+  onOpenAsset,
+  onBooked,
+  onRead,
+}: {
+  year: number;
+  row: number;
+  assetsReading: boolean; // the fixed assets register is being read from TiM ERP
+  assetsFetchedAt: string | null;
+  hasAsset: (sifra: string) => boolean; // it is in the register
+  onOpenAsset: (sifra: string) => void; // shows it in Pregled sredstava
+  onBooked: () => void; // the books changed: the assets and the financial state are read again
+  onRead: () => void; // the calculations were read or changed
+}) {
   const am = useTimAmortization(year, row);
   const state = am.state;
+  const told = useRef(onRead);
+  useEffect(() => {
+    told.current = onRead;
+  }, [onRead]);
+  useEffect(() => {
+    if (state?.stored) told.current();
+  }, [state]);
+  const { orders, loadOrder } = useOrders(year, row);
+  // What adding did is said at the new calculation, which the page scrolls to (user, 2026-12-20).
+  const made = state?.made ?? null;
   const calcs = state?.calculations ?? [];
   // The last depreciation calculated (sorted by date): a new one goes after it, until December is covered.
   const lastDepreciation =
     [...calcs].reverse().find((c) => c.vrsta.trim().toLowerCase().startsWith("amortizacij"))?.datum ?? null;
 
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="grid gap-1">
+    // Narrow and centred in the page's full-width container: the title starts at the table's left edge,
+    // "Osveži" ends at its right edge (user, 2026-12-20).
+    <div className="mx-auto grid w-full max-w-[62rem] gap-4">
+      {!am.loading && <NotBooked calcs={calcs.filter((c) => !isBooked(c))} />}
+      <div className="flex items-start justify-between gap-4">
+        <div className="grid min-w-0 gap-1">
           <h2 className="text-lg font-semibold">Knjigovodstvena amortizacija</h2>
           <p className="text-muted-foreground max-w-3xl text-sm">
             Obračuni knjigovodstvene amortizacije, otpisa i korekcija u TiM ERP-u za {year}. godinu. Knjigovodstveno
@@ -101,16 +144,16 @@ export function PreClosingDepreciation({ year, row }: { year: number; row: numbe
             razlikuje od nje i uvek se posebno proverava.
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          {state?.fetched_at && (
-            <span className="text-muted-foreground text-xs">
-              Pročitano {when(state.fetched_at)} · {state.fetched_by}
-            </span>
-          )}
+        <div className="flex shrink-0 flex-col items-end gap-1">
           <Button variant="outline" size="sm" onClick={am.refresh} disabled={am.busy !== null}>
             {am.busy === "refresh" ? <Loader2 className="animate-spin" /> : <RefreshCw />}
             Osveži iz TiM ERP-a
           </Button>
+          {state?.fetched_at && (
+            <span className="text-muted-foreground text-end text-xs">
+              Pročitano {when(state.fetched_at)} · {state.fetched_by}
+            </span>
+          )}
         </div>
       </div>
 
@@ -119,7 +162,7 @@ export function PreClosingDepreciation({ year, row }: { year: number; row: numbe
           <AlertDescription>{am.error}</AlertDescription>
         </Alert>
       )}
-      {am.notice && !am.error && (
+      {am.notice && !am.error && !made && (
         <Alert>
           <Info />
           <AlertDescription>{am.notice}</AlertDescription>
@@ -142,9 +185,10 @@ export function PreClosingDepreciation({ year, row }: { year: number; row: numbe
           <Skeleton className="h-20 w-full" />
           <Skeleton className="h-48 w-full" />
         </div>
-      ) : state?.stored && calcs.length > 0 ? (
+      ) : state?.stored ? (
         <>
-          <div className="grid gap-3 sm:grid-cols-3">
+          {calcs.length > 0 && (
+            <div className="grid gap-3 sm:grid-cols-3">
             <Tile label="Knjigovodstveno obračunata amortizacija" value={formatAmount(state.depreciation_total)} strong />
             <Tile label="Broj obračuna" value={String(calcs.length)} />
             <Tile label="Poslednji obračun" value={isoDate(calcs[calcs.length - 1].datum)}>
@@ -164,21 +208,80 @@ export function PreClosingDepreciation({ year, row }: { year: number; row: numbe
               )}
             </Tile>
           </div>
-          {calcs.map((calc, i) => (
+          )}
+          <DepreciationCheck
+            year={year}
+            row={row}
+            assetsReading={assetsReading}
+            version={`${state.fetched_at}|${assetsFetchedAt}|${assetsReading}`}
+            disabled={am.busy !== null}
+            adding={am.busy === "missing"}
+            onAddMissing={am.addMissing}
+            hasAsset={hasAsset}
+            onOpenAsset={onOpenAsset}
+          />
+          {/* The newest first (user, 2026-12-20); `calcs` itself stays sorted by date, oldest first. */}
+          {[...calcs].reverse().map((calc, i) => (
             <CalculationCard
               key={calc.id ?? `${calc.datum}-${i}`}
               calc={calc}
+              madeIn={made !== null && calc.id === made ? state : null}
+              notice={made !== null && calc.id === made && !am.error ? am.notice : null}
+              orders={orders}
+              onOpenOrder={(nalog) => void loadOrder(nalog)}
               booking={calc.id ? state.bookings[calc.id] : undefined}
               bookDisabled={am.busy !== null}
               bookingNow={am.busy === "book"}
               onPreview={am.previewBooking}
-              onBook={am.book}
-              removingNow={am.busy === "remove"}
+              onBook={async (id) => {
+                const done = await am.book(id);
+                if (done) onBooked();
+                return done;
+              }}
+              removingNow={am.busy === "remove" || am.busy === "removeOrder"}
               onRemove={am.remove}
+              onRemoveOrder={async (id) => {
+                if (await am.removeOrder(id)) onBooked(); // the books changed here too
+              }}
+              hasAsset={hasAsset}
+              onOpenAsset={onOpenAsset}
             />
           ))}
         </>
       ) : null}
+    </div>
+  );
+}
+
+/** On top of the page while some calculations are not booked (user, 2026-12-20); a click shows the calculation. */
+function NotBooked({ calcs }: { calcs: AmortizationCalc[] }) {
+  if (calcs.length === 0) return null;
+  const returned = calcs.some(isReturned);
+  return (
+    <div
+      role="alert"
+      className={cn(
+        "flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border px-4 py-3 text-sm",
+        returned ? "border-destructive/40 bg-destructive/5" : "border-brand-accent bg-brand-accent/10",
+      )}
+    >
+      <span className={cn("flex items-center gap-2 font-semibold", returned && "text-destructive")}>
+        <AlertTriangle className="size-4 shrink-0" />
+        Nije proknjiženo: {calculations(calcs.length)}
+      </span>
+      <div className="flex flex-wrap gap-2">
+        {calcs.map((c, i) => (
+          <button
+            key={c.id ?? i}
+            type="button"
+            title={isReturned(c) ? "Nalog je obrisan: obračun treba ponovo proknjižiti" : "Obračun još nije proknjižen"}
+            className={cn("cursor-pointer rounded-md border px-2 py-1 text-xs font-medium tabular-nums hover:underline", flagColors(c))}
+            onClick={() => document.getElementById(cardId(c))?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          >
+            {isoDate(c.datum)} · {c.vrsta} · {formatAmount(c.ispravka_vrednosti)} · {c.status || "bez statusa"}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -203,8 +306,14 @@ function Tile({
   );
 }
 
+const HIGHLIGHT_MS = 3000;
+
 function CalculationCard({
   calc,
+  madeIn,
+  notice,
+  orders,
+  onOpenOrder,
   booking,
   bookDisabled,
   bookingNow,
@@ -212,8 +321,15 @@ function CalculationCard({
   onBook,
   removingNow,
   onRemove,
+  onRemoveOrder,
+  hasAsset,
+  onOpenAsset,
 }: {
   calc: AmortizationCalc;
+  madeIn: object | null; // the answer that made this calculation: scrolled to and highlighted once
+  notice: string | null; // what adding it did
+  orders: ReturnType<typeof useOrders>["orders"];
+  onOpenOrder: (nalog: string) => void;
   booking?: AmortizationBooking;
   bookDisabled: boolean;
   bookingNow: boolean; // a booking is under way
@@ -221,11 +337,42 @@ function CalculationCard({
   onBook: (id: string) => Promise<boolean>;
   removingNow: boolean; // a deletion is under way
   onRemove: (id: string) => Promise<boolean>;
+  onRemoveOrder: (id: string) => Promise<void>;
+  hasAsset: (sifra: string) => boolean;
+  onOpenAsset: (sifra: string) => void;
 }) {
   const [bookOpen, setBookOpen] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
+  const [orderOpen, setOrderOpen] = useState(false);
+  // A new calculation is brought into sight and highlighted for 3 seconds (user, 2026-12-20).
+  const card = useRef<HTMLElement>(null);
+  const [highlighted, setHighlighted] = useState(false);
+  useEffect(() => {
+    if (!madeIn) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const show = () => card.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+    show();
+    setHighlighted(true);
+    // The comparison above is read again and changes its height: the card is kept in sight, until the user scrolls.
+    const resized = new ResizeObserver(show);
+    resized.observe(document.body);
+    const stop = () => resized.disconnect();
+    const byHand = ["wheel", "touchmove", "keydown", "mousedown"] as const;
+    byHand.forEach((e) => window.addEventListener(e, stop, { passive: true, once: true }));
+    const timer = setTimeout(() => {
+      stop();
+      setHighlighted(false);
+    }, HIGHLIGHT_MS);
+    return () => {
+      clearTimeout(timer);
+      stop();
+      byHand.forEach((e) => window.removeEventListener(e, stop));
+      setHighlighted(false);
+    };
+  }, [madeIn]);
   // The order deleted first when removing a booked calculation: TIM's of the last read, else the one read at booking.
   const order = calc.finansijski_nalog || booking?.orders[0]?.nalog || null;
+  const readOrders = booking?.orders.filter((o) => o.nalog.trim() === order?.trim()) ?? [];
   // Removing undoes the booking first (deletes the order), then deletes the calculation (user,
   // 2026-12-19). TIM says whether an unbooked one can be deleted; older reads: from the status.
   const canRemove = !!order || (calc.moze_se_obrisati ?? !isBooked(calc));
@@ -240,30 +387,55 @@ function CalculationCard({
     { kolicina: 0, nab: 0, ispr: 0 },
   );
   return (
-    <section className="bg-card overflow-hidden rounded-lg border">
-      <div className="bg-muted/50 flex flex-wrap items-center gap-x-6 gap-y-2 border-b px-4 py-3">
+    <section
+      ref={card}
+      id={cardId(calc)}
+      data-highlighted={highlighted || undefined}
+      className={cn(
+        "bg-card scroll-mt-20 overflow-hidden rounded-lg border transition-shadow duration-500",
+        !isBooked(calc) && (isReturned(calc) ? "border-l-destructive border-l-4" : "border-l-brand-accent border-l-4"),
+        highlighted && "border-brand ring-brand/40 ring-4",
+      )}
+    >
+      {notice && (
+        <p className="bg-brand/5 flex items-start gap-2 border-b px-4 py-2 text-sm">
+          <Info className="text-brand mt-0.5 size-4 shrink-0" />
+          {notice}
+        </p>
+      )}
+      {/* One row, also for a booked calculation (user, 2026-12-20); it wraps only on a narrow window. */}
+      <div className="bg-muted/50 flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2 whitespace-nowrap lg:flex-nowrap">
         <span className="flex items-center gap-2 font-semibold">
           <CalendarCheck className="text-brand size-4" />
           {isoDate(calc.datum)}
         </span>
         <Badge variant="outline">{calc.vrsta || "—"}</Badge>
-        {calc.finansijski_nalog && (
-          <Badge variant="outline" className="border-brand/40 bg-brand/10 text-brand">
-            Nalog {calc.finansijski_nalog}
-          </Badge>
-        )}
         {calc.status && (
           <Badge
             variant="outline"
-            className={cn(calc.status.toLowerCase().startsWith("knji") && "border-success/40 bg-success/10 text-success")}
+            className={isBooked(calc) ? "border-success/40 bg-success/10 text-success" : flagColors(calc)}
           >
+            {!isBooked(calc) && <AlertTriangle />}
             {calc.status}
+            {order && (
+              <>
+                {" · "}
+                {/* The order itself only on hover (user, 2026-12-20): as read when it was booked, else from TiM ERP. */}
+                <NalogHover
+                  nalog={order}
+                  konto=""
+                  state={readOrders.length > 0 ? { loading: false, orders: readOrders } : orders[order]}
+                  onOpen={(n) => readOrders.length === 0 && onOpenOrder(n)}
+                >
+                  {order}
+                </NalogHover>
+              </>
+            )}
           </Badge>
         )}
         {calc.zbir_stavki_slaze === false && (
-          <span className="text-destructive flex items-center gap-1 text-sm font-medium">
+          <span role="img" className="text-destructive" title="Zbir stavki se ne slaže sa obračunom" aria-label="Zbir stavki se ne slaže sa obračunom">
             <AlertTriangle className="size-4" />
-            Zbir stavki se ne slaže sa obračunom
           </span>
         )}
         <span className="text-muted-foreground ml-auto text-sm">
@@ -288,6 +460,17 @@ function CalculationCard({
                 Proknjiži…
               </DropdownMenuItem>
               <DropdownMenuSeparator />
+              {isBooked(calc) && (
+                <DropdownMenuItem
+                  variant="destructive"
+                  disabled={!order}
+                  title={order ? undefined : removeReason}
+                  onSelect={() => setOrderOpen(true)}
+                >
+                  <FileX2 />
+                  Obriši nalog…
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem
                 variant="destructive"
                 disabled={!canRemove}
@@ -295,13 +478,13 @@ function CalculationCard({
                 onSelect={() => setRemoveOpen(true)}
               >
                 <Trash2 />
-                Obriši…
+                Obriši obračun…
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         )}
       </div>
-      <div className="max-h-[28rem] overflow-auto">
+      <div data-scroll={`calc-${calc.id}`} className="max-h-[28rem] overflow-auto">
         <table className="w-full caption-bottom text-sm">
           <TableHeader className="bg-muted sticky top-0">
             <TableRow>
@@ -321,8 +504,10 @@ function CalculationCard({
               </TableRow>
             ) : (
               calc.stavke.map((it, i) => (
-                <TableRow key={`${it.sifra}-${i}`}>
-                  <TableCell className="border-r font-medium tabular-nums">{it.sifra}</TableCell>
+                <TableRow key={`${it.sifra}-${i}`} {...assetRow(it.sifra, hasAsset, onOpenAsset)}>
+                  <TableCell className="border-r font-medium tabular-nums">
+                    <AssetCode sifra={it.sifra} known={hasAsset(it.sifra)} />
+                  </TableCell>
                   <TableCell className="border-r whitespace-normal">{it.naziv.trim()}</TableCell>
                   <TableCell className="border-r text-end tabular-nums">{formatAmount(it.kolicina)}</TableCell>
                   <TableCell className="border-r text-end tabular-nums">{formatAmount(it.nabavna_vrednost)}</TableCell>
@@ -345,7 +530,26 @@ function CalculationCard({
           )}
         </table>
       </div>
-      {booking && <BookingResult booking={booking} />}
+      <AlertDialog open={orderOpen} onOpenChange={setOrderOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Obrisati finansijski nalog {order}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              U TiM ERP-u se briše samo nalog {order} (ako je „u pripremi“), čime se poništava knjiženje. Obračun od{" "}
+              {isoDate(calc.datum)} i njegove stavke ({calc.stavke.length}) ostaju i mogu ponovo da se proknjiže.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Otkaži</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive hover:bg-destructive/90 text-white"
+              onClick={() => calc.id && void onRemoveOrder(calc.id)}
+            >
+              Obriši nalog
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={removeOpen} onOpenChange={setRemoveOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -400,39 +604,85 @@ function CalculationCard({
   );
 }
 
-/** The financial order made by booking the calculation (read from TiM ERP right after booking). */
-function BookingResult({ booking }: { booking: AmortizationBooking }) {
+/** The booking window's own fields: shown when the order itself was not read. */
+function WindowFields({ window }: { window: BookingPreview["window"] }) {
   return (
-    <div className="grid gap-3 border-t p-4">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <span className="flex items-center gap-2 font-semibold">
-          <FileText className="text-brand size-4" />
-          {booking.orders.length > 1 ? "Finansijski nalozi knjiženja" : "Finansijski nalog knjiženja"}
-        </span>
-        <span className="text-muted-foreground text-xs">
-          Proknjiženo {when(booking.booked_at)} · {booking.booked_by}
-        </span>
-      </div>
-      {booking.orders.length > 0 ? (
-        <div className="grid gap-3 md:grid-cols-[minmax(0,40rem)]">
-          {booking.orders.map((order) => (
-            <div key={order.nalog} className="bg-background rounded-lg border">
-              <OrderView order={order} konto="" />
-            </div>
-          ))}
+    <>
+      <p className="text-sm">
+        Prozor {window.naslov ? `„${window.naslov}“` : "„Knjiženje“"} u TiM ERP-u nudi ove vrednosti
+        (ne menjaju se):
+      </p>
+      {window.polja.length > 0 ? (
+        <div className="overflow-hidden rounded-md border">
+          <table className="w-full text-sm">
+            <tbody>
+              {window.polja.map((f, i) => (
+                <tr key={`${f.naziv}-${i}`} className="border-b last:border-b-0">
+                  <td className="bg-muted/50 text-muted-foreground w-1/2 border-r px-3 py-1.5">{f.naziv || "—"}</td>
+                  <td className="px-3 py-1.5 font-medium">{f.vrednost || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       ) : (
-        <p className="text-muted-foreground text-sm">
-          {booking.order_error ?? "Nalog nije pročitan."}
-          {booking.veze.length > 0 && ` Veze u TiM ERP-u: ${booking.veze.join(", ")}.`}
-        </p>
+        <p className="text-muted-foreground text-sm">Prozor nema polja.</p>
       )}
-      {booking.orders.length > 0 && booking.order_error && (
-        <p className="text-destructive text-sm">{booking.order_error}</p>
-      )}
-      {booking.messages.length > 0 && (
-        <p className="text-muted-foreground text-xs">TiM ERP: {booking.messages.join(" · ")}</p>
-      )}
+    </>
+  );
+}
+
+/** The financial order the booking will make (user, 2026-12-20: TIM API 1.6.0). */
+function OrderPreview({ order }: { order: BookingOrder }) {
+  const amount = (value: number) => (value ? formatAmount(value) : "");
+  return (
+    <div className="grid gap-2">
+      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
+        <span className="font-semibold">Finansijski nalog koji će nastati</span>
+        <span>
+          <span className="text-muted-foreground">Datum:</span> {isoDate(order.datum)}
+        </span>
+        {order.raspodela_po_org_jedinicama != null && (
+          <span>
+            <span className="text-muted-foreground">Raspodela po org. jedinicama:</span>{" "}
+            {order.raspodela_po_org_jedinicama ? "Da" : "Ne"}
+          </span>
+        )}
+      </div>
+      <div className="max-h-[50svh] overflow-auto rounded-md border">
+        <table className="w-full text-sm">
+          <TableHeader className="bg-muted sticky top-0 z-10">
+            <TableRow className="hover:bg-transparent">
+              {["Konto", "Analitika", "Duguje", "Potražuje"].map((label, i) => (
+                <TableHead key={label} className={cn("h-8 border-r px-3 last:border-r-0", i > 1 && "text-end")}>
+                  {label}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {order.stavke.map((s, i) => (
+              <TableRow key={i} className="hover:bg-transparent">
+                <TableCell className="border-r px-3 py-1.5 font-medium tabular-nums">{s.konto}</TableCell>
+                <TableCell className="border-r px-3 py-1.5 whitespace-normal">
+                  {[s.analiticka_sifra, s.analitika].filter(Boolean).join(" · ") || "-"}
+                </TableCell>
+                <TableCell className="border-r px-3 py-1.5 text-end tabular-nums">{amount(s.duguje)}</TableCell>
+                <TableCell className="px-3 py-1.5 text-end tabular-nums">{amount(s.potrazuje)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+          <TableFooter className="bg-muted sticky bottom-0">
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={2} className="border-r px-3 py-1.5">
+                Ukupno
+              </TableCell>
+              <TableCell className="border-r px-3 py-1.5 text-end tabular-nums">{formatAmount(order.duguje)}</TableCell>
+              <TableCell className="px-3 py-1.5 text-end tabular-nums">{formatAmount(order.potrazuje)}</TableCell>
+            </TableRow>
+          </TableFooter>
+        </table>
+      </div>
     </div>
   );
 }
@@ -455,10 +705,13 @@ function BookDialog({
   const id = calc.id as string;
   const [preview, setPreview] = useState<BookingPreview | string | null | undefined>(undefined);
   const [booking, setBooking] = useState(false);
+  // One request per opening: the development server runs effects twice, and each request opens the window in TiM ERP.
+  const asked = useRef<ReturnType<typeof onPreview> | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    void onPreview(id).then((p) => {
+    asked.current ??= onPreview(id);
+    void asked.current.then((p) => {
       if (!cancelled) setPreview(p);
     });
     return () => {
@@ -469,12 +722,12 @@ function BookDialog({
   const loaded = preview !== undefined && preview !== null && typeof preview !== "string";
   return (
     <Dialog open onOpenChange={(open) => !open && !booking && onClose()}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Knjiženje obračuna amortizacije</DialogTitle>
           <DialogDescription>
             Obračun od {isoDate(calc.datum)} ({calc.vrsta}, ispravka vrednosti {formatAmount(calc.ispravka_vrednosti)})
-            knjiži se u TiM ERP-u i pravi se finansijski nalog. Knjiženje se iz aplikacije ne može poništiti.
+            knjiži se u TiM ERP-u i pravi se finansijski nalog. Poništava se sa „Obriši nalog…“.
           </DialogDescription>
         </DialogHeader>
 
@@ -488,26 +741,21 @@ function BookDialog({
             <AlertDescription>{preview}</AlertDescription>
           </Alert>
         ) : preview === null ? null : (
-          <div className="grid gap-3">
-            <p className="text-sm">
-              Prozor {preview.window.naslov ? `„${preview.window.naslov}“` : "„Knjiženje“"} u TiM ERP-u nudi ove vrednosti
-              (ne menjaju se):
-            </p>
-            {preview.window.polja.length > 0 ? (
-              <div className="overflow-hidden rounded-md border">
-                <table className="w-full text-sm">
-                  <tbody>
-                    {preview.window.polja.map((f, i) => (
-                      <tr key={`${f.naziv}-${i}`} className="border-b last:border-b-0">
-                        <td className="bg-muted/50 text-muted-foreground w-1/2 border-r px-3 py-1.5">{f.naziv || "—"}</td>
-                        <td className="px-3 py-1.5 font-medium">{f.vrednost || "—"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+          <div className="grid min-w-0 gap-3">
+            {preview.problems.length > 0 && (
+              <Alert variant="destructive">
+                <AlertTriangle />
+                <AlertDescription>
+                  {preview.problems.map((p) => (
+                    <p key={p}>{p}</p>
+                  ))}
+                </AlertDescription>
+              </Alert>
+            )}
+            {preview.order ? (
+              <OrderPreview order={preview.order} />
             ) : (
-              <p className="text-muted-foreground text-sm">Prozor nema polja.</p>
+              <WindowFields window={preview.window} />
             )}
             {preview.window.dugme && (
               <p className="text-muted-foreground text-sm">Pritiska se dugme „{preview.window.dugme}“.</p>

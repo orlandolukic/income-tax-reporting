@@ -13,6 +13,7 @@ import {
 import { Link } from "react-router";
 import { CompanyStepHeader, stepUrl } from "@/components/CompanySteps";
 import { Main } from "@/components/layout/Main";
+import { MissingAnalytics } from "@/components/MissingAnalytics";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -61,6 +62,8 @@ export default function CompanyFetchPage() {
             </p>
           </div>
         </div>
+
+        {!tim.fetching && <MissingAnalytics year={year} row={row} version={synthetic?.fetched_at ?? ""} />}
 
         <section className="bg-card overflow-hidden rounded-xl border">
           {/* What is stored */}

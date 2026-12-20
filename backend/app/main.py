@@ -19,10 +19,15 @@ from app.pb1 import router as pb1_router  # noqa: E402
 from app.migration import check_table_policies, router as migration_router  # noqa: E402
 from app.reporting_years import router as reporting_years_router  # noqa: E402
 from app.company_info import router as company_info_router
+from app.stages import router as stages_router, settings_router as tasks_settings_router  # noqa: E402
+from app.pb1_depreciation import router as pb1_depreciation_router  # noqa: E402
 from app.tim import router as tim_router, settings_router as tim_settings_router  # noqa: E402
 from app.tim_closing import router as tim_closing_router  # noqa: E402
 from app.tim_amortization import router as tim_amortization_router  # noqa: E402
+from app.amortization_check import router as amortization_check_router  # noqa: E402
+from app.assets_fix import router as assets_fix_router
 from app.tim_assets import router as tim_assets_router
+from app.tax_depreciation import router as tax_depreciation_router
 from app.year_closing import router as year_closing_router  # noqa: E402
 
 setup_logging()
@@ -68,10 +73,16 @@ app.include_router(tim_settings_router)
 app.include_router(tim_router)
 app.include_router(tim_closing_router)
 app.include_router(tim_amortization_router)
+app.include_router(amortization_check_router)
 app.include_router(tim_assets_router)
+app.include_router(assets_fix_router)
+app.include_router(tax_depreciation_router)
 app.include_router(year_closing_router)
 app.include_router(gpdg_router)
 app.include_router(company_info_router)
+app.include_router(stages_router)
+app.include_router(tasks_settings_router)
+app.include_router(pb1_depreciation_router)
 
 
 @app.get("/api/health")

@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { NalogHover, useOrders } from "@/components/KontoAnalytic";
 import { formatAmount } from "@/components/TimAccounts";
 import { useAuth } from "@/auth/AuthContext";
 import { getLogger } from "@/logger";
@@ -16,6 +17,7 @@ interface BookEntry {
   datum: string | null;
   duguje: number;
   potrazuje: number;
+  counted: boolean; // false = depreciation after the date set, not in the sums
 }
 
 interface BookKonto {
@@ -97,6 +99,8 @@ export function AssetBooksDialog({
   onClose: () => void;
 }) {
   const { markSessionExpired } = useAuth();
+  // Resting the mouse on a Nalog shows the order from TiM ERP (user, 2026-12-20).
+  const { orders, loadOrder } = useOrders(year, row);
   const [konta, setKonta] = useState<BookKonto[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -130,7 +134,7 @@ export function AssetBooksDialog({
 
   // The running balance of a konto up to entry i, and a sum over every konto.
   const running = (k: BookKonto, i: number) =>
-    Math.round(k.entries.slice(0, i + 1).reduce((s, e) => s + e.duguje - e.potrazuje, 0) * 100) / 100;
+    Math.round(k.entries.slice(0, i + 1).reduce((s, e) => s + (e.counted ? e.duguje - e.potrazuje : 0), 0) * 100) / 100;
   const sum = (pick: (k: BookKonto) => number) =>
     Math.round((konta ?? []).reduce((s, k) => s + pick(k), 0) * 100) / 100;
 
@@ -193,9 +197,27 @@ export function AssetBooksDialog({
                 </TableHeader>
                 <TableBody>
                   {k.entries.map((e, i) => (
-                    <TableRow key={i}>
+                    <TableRow
+                      key={i}
+                      className={cn(!e.counted && "text-muted-foreground line-through")}
+                      title={e.counted ? undefined : "Amortizacija posle izabranog datuma, ne računa se"}
+                    >
                       {/* Saldo = the konto's running balance (Duguje - Potražuje) up to this entry. */}
-                      <TableCell className="border-r font-mono text-xs">{e.nalog ?? "-"}</TableCell>
+                      <TableCell className="border-r font-mono text-xs">
+                        {e.nalog?.trim() ? (
+                          <NalogHover
+                            nalog={e.nalog.trim()}
+                            konto={k.konto}
+                            analytic={target.sifra}
+                            state={orders[e.nalog.trim()]}
+                            onOpen={(n) => void loadOrder(n)}
+                          >
+                            {e.nalog}
+                          </NalogHover>
+                        ) : (
+                          "-"
+                        )}
+                      </TableCell>
                       <TableCell className="border-r">{e.dokument ?? "-"}</TableCell>
                       <TableCell className="border-r tabular-nums">{day(e.datum)}</TableCell>
                       <TableCell className="bg-brand/5 border-r text-end tabular-nums">{formatAmount(e.duguje)}</TableCell>

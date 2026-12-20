@@ -88,7 +88,7 @@ const REPORT_LABELS: Record<string, string> = { preliminary: "preliminarnom", fi
 
 /** A simulation under way in the company's PB-1 (user, 2026-12-13): a golden mark that opens the
  * report with it (the first of its reports). */
-function SimulationMark({ year, row, reports }: { year: number; row: number; reports: string[] }) {
+export function SimulationMark({ year, row, reports }: { year: number; row: number; reports: string[] }) {
   const title = `Simulacija u toku u ${reports.map((r) => REPORT_LABELS[r] ?? r).join(" i ")} izveštaju`;
   return (
     <Button
@@ -105,23 +105,28 @@ function SimulationMark({ year, row, reports }: { year: number; row: number; rep
   );
 }
 
+/** The three buttons that open the tabs of the company's form. */
+export function Pb1ActionButtons({ year, row }: { year: number; row: number }) {
+  return PB1_ACTIONS.map((action) => (
+    <Button
+      key={action.label}
+      variant="outline"
+      size="sm"
+      asChild
+      className={cn("h-6 rounded-md px-2 text-xs font-medium shadow-none", action.className)}
+    >
+      <Link to={`/companies/${year}/${row}/pb1${action.path}`} title={action.title}>
+        {action.label}
+      </Link>
+    </Button>
+  ));
+}
+
 function Pb1Actions({ year, row, simulation }: { year: number; row: number; simulation?: string[] }) {
   return (
     <TableCell className="px-1.5 py-1 whitespace-nowrap">
       <div className="flex gap-1">
-        {PB1_ACTIONS.map((action) => (
-          <Button
-            key={action.label}
-            variant="outline"
-            size="sm"
-            asChild
-            className={cn("h-6 rounded-md px-2 text-xs font-medium shadow-none", action.className)}
-          >
-            <Link to={`/companies/${year}/${row}/pb1${action.path}`} title={action.title}>
-              {action.label}
-            </Link>
-          </Button>
-        ))}
+        <Pb1ActionButtons year={year} row={row} />
         {simulation?.length ? <SimulationMark year={year} row={row} reports={simulation} /> : null}
       </div>
     </TableCell>
@@ -423,7 +428,10 @@ function DataCell({
           {href ? (
             <Link
               to={href}
-              className="focus-visible:ring-ring/50 block truncate rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-[3px]"
+              className={cn(
+                "focus-visible:ring-ring/50 block rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-[3px]",
+                viewOnly ? "break-words whitespace-normal" : "truncate",
+              )}
             >
               {text}
             </Link>
@@ -550,6 +558,7 @@ const DataRow = memo(function DataRow({
   onCommit,
   year,
   simulation,
+  href,
   onTypeChanged,
 }: {
   row: CompanyRow;
@@ -558,6 +567,7 @@ const DataRow = memo(function DataRow({
   onCommit: CommitCell;
   year: number;
   simulation?: string[];
+  href?: string; // Home: what a click on the company's name opens
   onTypeChanged?: () => void;
 }) {
   const { variant, visibleColumns: columns, nameColumn, pibColumn } = plan;
@@ -594,6 +604,7 @@ const DataRow = memo(function DataRow({
             cell={cell}
             alignEnd={index >= columns.length - RIGHT_ANCHORED_COLUMNS}
             onCommit={(value) => onCommit(row.row, column.key, value)}
+            href={home && isNameColumn && isCompany(row, nameColumn) ? href : undefined}
             subText={home && isNameColumn && pibColumn ? pibText(row.cells[pibColumn]) : undefined}
             numeric={plan.numericColumns.has(column.key)}
             rightAligned={column.key === TYPE_COLUMN}
@@ -629,6 +640,7 @@ export function CompanyTable({
   variant = "home",
   query = "",
   typeFilter = null,
+  hrefs,
   onShown,
   onTypeChanged,
 }: {
@@ -640,6 +652,7 @@ export function CompanyTable({
   query?: string;
   // Home (user, 2026-11-25): only the companies of this type ("PDP" / "PPDG-1S"); null: all.
   typeFilter?: string | null;
+  hrefs?: Map<number, string>; // Home: row -> the page its company name opens (user, 2026-12-20)
   onShown?: (count: number) => void; // how many companies the search shows
   onTypeChanged?: () => void; // Edit Company Data: a company type was changed (reload)
 }) {
@@ -662,6 +675,7 @@ export function CompanyTable({
   return (
     // Registry: fixed column widths, so the table always fits the screen (no horizontal scroll).
     <div
+      data-scroll="companies"
       className={cn(
         "rounded-md border",
         // Home: the statistics cards float at the top (sticky, about 8rem, under the 4rem page
@@ -724,6 +738,7 @@ export function CompanyTable({
               onCommit={onCommit}
               year={year}
               simulation={data.simulations?.[String(row.row)]}
+              href={hrefs?.get(row.row)}
               onTypeChanged={onTypeChanged}
             />
           ))}

@@ -84,7 +84,7 @@ export function Pb1ComparisonTable({ data, onCommit }: { data: Pb1Data; onCommit
   const header = (key: string) => columns[key]?.header ?? "";
   return (
     <Card className="gap-0 overflow-hidden py-0">
-      <div className="max-h-[calc(100svh-16rem-var(--sim-reserve,0rem))] overflow-auto">
+      <div data-scroll="form" className="max-h-[calc(100svh-16rem-var(--sim-reserve,0rem))] overflow-auto">
         <table className="w-full caption-bottom text-sm">
           <colgroup>
             <col style={{ width: "3rem" }} />

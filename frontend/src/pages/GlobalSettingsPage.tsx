@@ -3,6 +3,7 @@ import { Loader2, Save } from "lucide-react";
 import { useAuth } from "@/auth/AuthContext";
 import { Main } from "@/components/layout/Main";
 import { Pb1Comments } from "@/components/Pb1Table";
+import { TaskSettingsCard } from "@/components/TaskSettingsCard";
 import { TimSettingsCard } from "@/components/TimSettingsCard";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -211,6 +212,10 @@ export default function GlobalSettingsPage() {
           )}
         </CardContent>
       </Card>
+      {/* The tasks of "Predzaključne radnje" (user, 2026-12-20). */}
+      <div className="mt-4">
+        <TaskSettingsCard />
+      </div>
       {/* The TIM automatizacija server (user, 2026-12-13): address and API key. */}
       <div className="mt-4">
         <TimSettingsCard />

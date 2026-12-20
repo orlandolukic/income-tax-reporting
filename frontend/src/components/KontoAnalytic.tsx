@@ -106,6 +106,38 @@ type OrderState = { loading: true } | { loading: false; orders: Order[] } | { lo
 
 const when = (at: string) => new Date(at).toLocaleString("sr-Latn-RS", { dateStyle: "short", timeStyle: "short" });
 
+/** The orders read for the Nalog hover while a popup is open, by number; a failed one is read again. */
+export function useOrders(year: number, row: number) {
+  const { markSessionExpired } = useAuth();
+  const expired = useRef(markSessionExpired);
+  expired.current = markSessionExpired;
+  const [orders, setOrders] = useState<Record<string, OrderState>>({});
+  const ordersRef = useRef(orders);
+  ordersRef.current = orders;
+  const loadOrder = async (nalog: string) => {
+    const now = ordersRef.current[nalog];
+    if (now && (now.loading || !("error" in now))) return;
+    setOrders((o) => ({ ...o, [nalog]: { loading: true } }));
+    let next: OrderState;
+    try {
+      const res = await fetch(
+        `/api/reporting-years/${year}/companies/${row}/tim-report/nalog/${encodeURIComponent(nalog)}`,
+      );
+      if (res.status === 401) return expired.current();
+      if (!res.ok) {
+        const detail = (await res.json().catch(() => null))?.detail;
+        throw new Error(typeof detail === "string" ? detail : `Greška na serveru (HTTP ${res.status}).`);
+      }
+      next = { loading: false, orders: ((await res.json()) as { orders: Order[] }).orders };
+    } catch (err) {
+      logger.error(`Reading order ${nalog} failed`, err);
+      next = { loading: false, error: err instanceof Error ? err.message : "Nalog nije pročitan." };
+    }
+    setOrders((o) => ({ ...o, [nalog]: next }));
+  };
+  return { orders, loadOrder };
+}
+
 export function KontoAnalyticDialog({
   target,
   onClose,
@@ -134,31 +166,7 @@ export function KontoAnalyticDialog({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  // The orders read while the card is open (Nalog hover), by number.
-  const [orders, setOrders] = useState<Record<string, OrderState>>({});
-  const ordersRef = useRef(orders);
-  ordersRef.current = orders;
-  const loadOrder = async (nalog: string) => {
-    const now = ordersRef.current[nalog];
-    if (now && (now.loading || !("error" in now))) return;
-    setOrders((o) => ({ ...o, [nalog]: { loading: true } }));
-    let next: OrderState;
-    try {
-      const res = await fetch(
-        `/api/reporting-years/${target.year}/companies/${target.row}/tim-report/nalog/${encodeURIComponent(nalog)}`,
-      );
-      if (res.status === 401) return expired.current();
-      if (!res.ok) {
-        const detail = (await res.json().catch(() => null))?.detail;
-        throw new Error(typeof detail === "string" ? detail : `Greška na serveru (HTTP ${res.status}).`);
-      }
-      next = { loading: false, orders: ((await res.json()) as { orders: Order[] }).orders };
-    } catch (err) {
-      logger.error(`Reading order ${nalog} failed`, err);
-      next = { loading: false, error: err instanceof Error ? err.message : "Nalog nije pročitan." };
-    }
-    setOrders((o) => ({ ...o, [nalog]: next }));
-  };
+  const { orders, loadOrder } = useOrders(target.year, target.row);
 
   const fetchCard = async () => {
     setFetching(true);
@@ -554,15 +562,17 @@ function AnalyticPicker({
  * The order (Nalog) of an entry, shown when the mouse rests on it (user, 2026-12-14): read from
  * TiM ERP through TIM automatizacija the first time, then kept for the open card (`cache`).
  */
-function NalogHover({
+export function NalogHover({
   nalog,
   konto,
+  analytic,
   state,
   onOpen,
   children,
 }: {
   nalog: string;
   konto: string; // the card's konto: its lines are marked
+  analytic?: string; // mark only the lines of this analytic (a fixed asset's code)
   state: OrderState | undefined;
   onOpen: (nalog: string) => void;
   children: React.ReactNode;
@@ -572,7 +582,15 @@ function NalogHover({
       <HoverCardTrigger asChild>
         <span className="hover:text-brand underline decoration-dotted underline-offset-2">{children}</span>
       </HoverCardTrigger>
-      <HoverCardContent side="right" align="start" collisionPadding={16} className="w-[34rem] max-w-[90vw] p-0 text-sm">
+      <HoverCardContent
+        side="right"
+        align="start"
+        collisionPadding={16}
+        // An opening order has hundreds of lines: scrolled inside the card. The wheel event stays here,
+        // because the dialog under it would block scrolling outside itself.
+        className="max-h-[min(80svh,var(--radix-hover-card-content-available-height))] w-[34rem] max-w-[90vw] overflow-y-auto p-0 text-sm"
+        onWheel={(e) => e.stopPropagation()}
+      >
         {!state || state.loading ? (
           <p className="text-muted-foreground flex items-center gap-2 p-4">
             <Loader2 className="size-4 animate-spin" /> Nalog {nalog} se čita iz TiM ERP-a…
@@ -584,7 +602,7 @@ function NalogHover({
         ) : (
           <div className="divide-y">
             {state.orders.map((o) => (
-              <OrderView key={o.nalog} order={o} konto={konto} />
+              <OrderView key={o.nalog} order={o} konto={konto} analytic={analytic} />
             ))}
           </div>
         )}
@@ -594,7 +612,9 @@ function NalogHover({
 }
 
 /** One financial order: facts, items with totals, links (also used by Predzaključne radnje). */
-export function OrderView({ order: o, konto }: { order: Order; konto: string }) {
+export function OrderView({ order: o, konto, analytic }: { order: Order; konto: string; analytic?: string }) {
+  const marked = (st: Order["stavke"][number]) =>
+    st.konto === konto && (analytic === undefined || (st.analiticka_sifra ?? "").trim() === analytic);
   const facts: [string, string | null][] = [
     ["Datum", o.datum ? day(o.datum) : null],
     ["Dokument", o.dokument],
@@ -629,7 +649,7 @@ export function OrderView({ order: o, konto }: { order: Order; konto: string }) 
           </thead>
           <tbody>
             {o.stavke.map((st, i) => (
-              <tr key={i} className={cn("border-b last:border-b-0", st.konto === konto && "bg-brand-accent/15 font-semibold")}>
+              <tr key={i} className={cn("border-b last:border-b-0", marked(st) && "bg-brand-accent/15 font-semibold")}>
                 <td className="px-2 py-1 tabular-nums">{st.konto}</td>
                 <td className="px-2 py-1">
                   {[st.analiticka_sifra, st.analitika].filter(Boolean).join(" ") || "-"}

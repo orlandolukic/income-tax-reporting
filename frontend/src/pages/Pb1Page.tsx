@@ -1,6 +1,7 @@
-import { ArrowLeft } from "lucide-react";
+import { Lock } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router";
+import { BackButton } from "@/components/BackButton";
 import { CompanySteps, stepUrl, YearBadge } from "@/components/CompanySteps";
 import { useCompanyInfo } from "@/hooks/use-company-info";
 import { useAuth } from "@/auth/AuthContext";
@@ -32,7 +33,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DEFAULT_PB1_TAB, PB1_TABS, type Pb1Report, usePb1 } from "@/hooks/use-pb1";
+import { usePb1Depreciation } from "@/hooks/use-pb1-depreciation";
+import { type DepreciationPart, Pb1DepreciationDialog } from "@/components/Pb1DepreciationDialog";
 import { matches, searchText } from "@/lib/search";
+import { useViewState } from "@/lib/view-state";
 
 // Tab titles before the first response (the API sends the exact sheet names).
 const FALLBACK_TITLES: Record<string, string> = {
@@ -182,9 +186,25 @@ export default function Pb1Page() {
     syntheticAt && data?.tab === "poreski-bilans"
       ? data.columns.find((c) => c.header?.trim().toLowerCase() === "ostvareni iznosi")?.key
       : undefined;
+  // The depreciation lines are filled from Predzaključne radnje; a click on them shows where the
+  // amounts come from (user, 2026-12-20; app/pb1_depreciation.py).
+  const depreciation = usePb1Depreciation(year, row, onBalance);
+  const [depreciationPart, setDepreciationPart] = useState<DepreciationPart | null>(null);
+  const linked =
+    depreciation.data && data?.tab === "poreski-bilans"
+      ? {
+          column: "D",
+          rows: {
+            [depreciation.data.book.row]: "Knjigovodstvena amortizacija iz predzaključnih radnji: klik za pregled",
+            [depreciation.data.tax.row]: "Poreski priznata amortizacija iz predzaključnih radnji: klik za pregled",
+          },
+          onOpen: (clicked: number) => setDepreciationPart(clicked === depreciation.data?.book.row ? "book" : "tax"),
+        }
+      : undefined;
   const reloadAll = () => {
     reload();
     if (!onBalance) balance.reload();
+    depreciation.reload();
   };
 
   // Fields the synthetic report fills that are still empty (a report fetched before the automatic
@@ -211,7 +231,7 @@ export default function Pb1Page() {
 
   // Search (header field, Poreski bilans only; user, 2026-11-17): the rows whose line number,
   // description or konto contain it are marked; Enter / the arrows step through them.
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useViewState("search", "");
   const [current, setCurrent] = useState(0);
   const searchable = data?.tab === "poreski-bilans" && !finalMissing;
   const found = useMemo(() => {
@@ -233,7 +253,8 @@ export default function Pb1Page() {
   // Changes are saved after each field; save once more before leaving the tab or the page.
   const leaveTo = async (to: string) => {
     await autosave.flush();
-    navigate(to);
+    // A tab reports its choice twice (mouse down, focus): one step in the history.
+    if (to !== window.location.pathname + window.location.search) navigate(to);
   };
 
   const tabsList = (
@@ -278,18 +299,7 @@ export default function Pb1Page() {
           in the next; a line; then the strip (with the tabs) on all three tabs. */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
-          <Button variant="outline" size="sm" className="h-7" asChild>
-            <Link
-              to="/"
-              onClick={(e) => {
-                e.preventDefault();
-                void leaveTo("/");
-              }}
-            >
-              <ArrowLeft />
-              Nazad
-            </Link>
-          </Button>
+          <BackButton before={autosave.flush} />
           <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight">
             {data?.company.name ?? "PB-1"}
             <YearBadge year={year} />
@@ -302,6 +312,7 @@ export default function Pb1Page() {
         <div className="flex h-7 flex-wrap items-center gap-4">
           {/* The work steps (user, 2026-12-13): back to Preuzimanje / Provera salda; saves first. */}
           <CompanySteps
+            preClosed={companyInfo?.preclosing_done ?? false}
             year={year}
             row={row}
             active="obrazac"
@@ -324,6 +335,7 @@ export default function Pb1Page() {
             finalCreated={Boolean(data.final_created)}
             gfiDone={Boolean(data.gfi_done)}
             finalDone={Boolean(data.final_done)}
+            stageLocked={companyInfo?.preclosing_done === false}
             submittedAt={data.submitted_at}
             flush={autosave.flush}
             onSelect={(next) => void leaveTo(pageOf({ report: next }))}
@@ -340,6 +352,16 @@ export default function Pb1Page() {
               )
             }
           />
+        </div>
+      )}
+      {/* Read-only until the first stage is finished (user, 2026-12-20). */}
+      {companyInfo?.preclosing_done === false && (
+        <div className="border-brand-accent bg-brand-accent/15 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border px-3 py-1.5 text-sm">
+          <Lock className="size-4" />
+          Obrazac može samo da se gleda dok se predzaključne radnje firme ne završe.
+          <Button variant="outline" size="sm" className="h-7" onClick={() => void leaveTo(stepUrl(year, row, "predzakljucne"))}>
+            Predzaključne radnje
+          </Button>
         </div>
       )}
       {/* The strip and the form stay disabled until the TIM report is fetched (user, 2026-12-12). */}
@@ -378,6 +400,7 @@ export default function Pb1Page() {
                   data={data}
                   onCommit={onCommit}
                   marks={{ rows: new Set(found), current: focus }}
+                  linked={linked}
                   pick={
                     pickColumn
                       ? {
@@ -412,6 +435,15 @@ export default function Pb1Page() {
         </div>
         </div>
       </>
+      {depreciation.data && (
+        <Pb1DepreciationDialog
+          year={year}
+          row={row}
+          data={depreciation.data}
+          part={depreciationPart}
+          onClose={() => setDepreciationPart(null)}
+        />
+      )}
       <Pb1Simulation
         year={year}
         row={row}

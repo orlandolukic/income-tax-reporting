@@ -20,6 +20,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { useAuth } from "@/auth/AuthContext";
+import { BackButton } from "@/components/BackButton";
 import { YearBadge } from "@/components/CompanySteps";
 import { GpdgStep } from "@/components/SubmissionGpdg";
 import { TaxTotalStep } from "@/components/SubmissionTaxTotal";
@@ -59,7 +60,7 @@ import { cn } from "@/lib/utils";
 const logger = getLogger("SubmissionPage");
 
 /**
- * "Predaja izveštaja" (user, 2026-12-14): replaces "Označi kao predat" with a page of seven steps.
+ * "Zaključne radnje" (stage 3 of a company year; named "Predaja izveštaja" until 2026-12-20; user, 2026-12-14): replaces "Označi kao predat" with a page of seven steps.
  * Each step gets its own implementation; for now step 1 (Pregled: the key figures of the reports)
  * is done, steps 2-6 are placeholders, and step 7 holds the old "Označi kao predat".
  */
@@ -465,18 +466,13 @@ export default function SubmissionPage() {
   return (
     <Main className="flex flex-col gap-4">
       <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
-        <Button variant="outline" size="sm" className="h-7" asChild>
-          <Link to={`/companies/${year}/${row}/pb1?report=final`}>
-            <ArrowLeft />
-            Nazad na obrazac
-          </Link>
-        </Button>
+        <BackButton fallback={`/companies/${year}/${row}/pb1?report=final`} />
         <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight">
-          {data?.company ?? "Predaja izveštaja"}
+          {data?.company ?? "Zaključne radnje"}
           <YearBadge year={year} />
         </h1>
         <p className="text-muted-foreground text-sm">
-          Predaja izveštaja · {data?.form_label ?? "PB-1"}
+          Zaključne radnje · {data?.form_label ?? "PB-1"}
           {data?.pib && ` · PIB ${data.pib}`}
         </p>
         {data?.submitted_at && (

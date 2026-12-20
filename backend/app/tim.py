@@ -441,10 +441,12 @@ def fill_classes(year: int, row: int, classes: "TimClasses", user: str,
     for report in (PRELIMINARY, FINAL):
         try:
             for column, field in CLASS_CELLS:
-                save_pb1_cell(year, row, CLASS_TAB, CLASS_ROW, column, getattr(classes, field), user, report=report)
+                save_pb1_cell(year, row, CLASS_TAB, CLASS_ROW, column, getattr(classes, field), user, report=report,
+                              automatic=True)
             # The Ostvareni iznosi fields with konta (field_values), also lines 4 / 5.
             for cell_row, value in fields.items():
-                save_pb1_cell(year, row, CLASS_TAB, cell_row, FIELD_COLUMN, value, user, report=report)
+                save_pb1_cell(year, row, CLASS_TAB, cell_row, FIELD_COLUMN, value, user, report=report,
+                              automatic=True)
         except Pb1EditError as exc:
             out.append(TimFilledOut(report=report, klasa5=classes.klasa5, klasa6=classes.klasa6, filled=False,
                                     reason=str(exc)))
@@ -813,10 +815,14 @@ def field_values(year: int, row: int, columns: list[str], accounts: list[TimAcco
             ))
         }
         cards = stored_cards(session, cy.id) if any(v[3] for v in stored.values()) else {}
+    # The depreciation lines come from Predzaključne radnje once they have a value there (user, 2026-12-20).
+    from app.pb1_depreciation import wanted_values  # noqa: PLC0415
+
+    depreciation = wanted_values(year, row)
     out: dict[int, float] = {}
     for line in table.rows:
         cell = line.cells.get(FIELD_COLUMN)
-        if cell is None or not cell.amount or cell.formula:
+        if cell is None or not cell.amount or cell.formula or line.row in depreciation:
             continue
         absolute, entries = False, {}
         if line.row in stored:
@@ -929,7 +935,9 @@ def fill_missing(year: int, row: int, user: str) -> TimFillMissingOut:
     Ostvareni iznosi fields with konta) that is still empty, in each report that can be edited
     (user, 2026-12-13: values were missing for reports fetched before the automatic fill, or after
     a type change). Run when the form is opened. A field that holds a value (typed, also 0) is never
-    touched; a konto sum of 0 writes nothing."""
+    touched; a konto sum of 0 writes nothing. The two depreciation lines (app/pb1_depreciation.py) are
+    the exception: not typed into, so written whenever they differ from Predzaključne radnje. Also
+    while Predzaključne radnje are open (the form is read-only for people then)."""
     from app.pb1 import Pb1EditError, build_pb1_table, load_pb1_form, save_pb1_cell  # noqa: PLC0415
     from app.pb1_store import FINAL, PRELIMINARY  # noqa: PLC0415
 
@@ -945,13 +953,18 @@ def fill_missing(year: int, row: int, user: str) -> TimFillMissingOut:
     }
     for cell_row, value in field_values(year, row, columns, accounts, user).items():
         wanted[(cell_row, FIELD_COLUMN)] = value
+    from app.pb1_depreciation import wanted_values  # noqa: PLC0415
+
+    # The two depreciation lines (user, 2026-12-20): not typed into, so brought up to date whenever they differ.
+    current_values = {(cell_row, FIELD_COLUMN): value for cell_row, value in wanted_values(year, row).items()}
+    wanted.update(current_values)
     out = TimFillMissingOut()
     for report in (PRELIMINARY, FINAL):
         try:
             form = load_pb1_form(year, row, CLASS_TAB, user, report=report)
         except Pb1EditError:
             continue
-        if form.report != report or form.locked:
+        if form.report != report or form.report_locked:
             continue  # the final report doesn't exist yet / a report marked as done
         table = build_pb1_table(form)
         current = {
@@ -962,10 +975,16 @@ def fill_missing(year: int, row: int, user: str) -> TimFillMissingOut:
         written = 0
         for (cell_row, column), value in wanted.items():
             cell = current.get((cell_row, column))
-            if cell is None or not cell.editable or cell.value is not None or not round(value or 0.0, 2):
+            # `editable` is False while Predzaključne radnje are open (read-only for people): the kind decides then.
+            if (cell_row, column) in current_values:
+                if cell is None or cell.formula or (isinstance(cell.value, (int, float))
+                                                    and round(cell.value - value, 2) == 0):
+                    continue
+            elif cell is None or not (cell.editable or form.locked) or cell.formula or cell.value is not None \
+                    or not round(value or 0.0, 2):
                 continue
             try:
-                save_pb1_cell(year, row, CLASS_TAB, cell_row, column, value, user, report=report)
+                save_pb1_cell(year, row, CLASS_TAB, cell_row, column, value, user, report=report, automatic=True)
             except Pb1EditError as exc:
                 logger.info("Empty field %s%d of row %d (%s, %s) not filled: %s", column, cell_row, row, year, report, exc)
                 continue
@@ -1077,6 +1096,9 @@ def _fetch_konto(url: str, key: str, tim_company_id: str, cy_id: int, year: int,
         stored.fetched_by = user
         stored.fetched_at = datetime.now(timezone.utc)
         session.add(stored)
+        from app.task_auto import sync_tasks  # here: task_auto reads the cards through app.tim_assets
+
+        sync_tasks(session, session.get(CompanyYear, cy_id), user)
     logger.info("Analytic card of konto %s (company year %d, %s) fetched by '%s': %d entries",
                 konto, cy_id, year, user, int(data.get("redova") or len(data.get("redovi") or [])))
 

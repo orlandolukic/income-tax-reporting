@@ -7,7 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Calculator, CalendarClock, Landmark, ListPlus, Percent, Scale } from "lucide-react";
+import { Building2, Calculator, CalendarClock, Landmark, ListPlus, Percent, Scale } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Pb1Cell, Pb1Column, Pb1Commit, Pb1Data, Pb1HeadFigure, Pb1Result, Pb1Row } from "@/hooks/use-pb1";
 import { formatNumber, parseNumberInput, toEditText, withDecimals } from "@/lib/excel-format";
@@ -238,6 +238,8 @@ export function FieldCell({
   adornment,
   className,
   wideEditor,
+  onActivate,
+  title,
 }: {
   cell: Pb1Cell;
   column: Pb1Column;
@@ -248,6 +250,9 @@ export function FieldCell({
   adornment?: ReactNode;
   className?: string;
   wideEditor?: boolean; // the editor floats over the cell, as wide as the value (FieldEditor overlay)
+  // A field filled from elsewhere (the depreciation lines, user 2026-12-20): a click opens its overview, no editor.
+  onActivate?: () => void;
+  title?: string;
 }) {
   const [editing, setEditing] = useState(false);
   const shown = display(cell);
@@ -272,14 +277,15 @@ export function FieldCell({
       : cell.tone
         ? cell.tone === "expense"
         : (overrun && !green) || shown.red;
-  const canEdit = Boolean(cell.editable);
+  const canEdit = Boolean(cell.editable) && !onActivate;
   // Numbers written as text (konto lists such as "57, 58"): no words.
   const numericText = !isNumber && text.trim() !== "" && !LETTER.test(text);
   // Accounting rule: numbers (amounts, konto, line numbers) right, comments in words left.
   // Amount and line-number columns are right-aligned; overflowing headings are not.
   const alignEnd = span === 1 && (isNumber || numericText || Boolean(column.amount) || Boolean(column.narrow));
   const startEditing = () => {
-    if (canEdit) setEditing(true);
+    if (onActivate) onActivate();
+    else if (canEdit) setEditing(true);
   };
 
   return (
@@ -288,7 +294,8 @@ export function FieldCell({
       rowSpan={rowSpan > 1 ? rowSpan : undefined}
       // Fill color from the sheet (head rows): data, passed as a variable; see FILL below.
       style={cell.fill ? ({ "--cell-fill": cell.fill } as CSSProperties) : undefined}
-      tabIndex={canEdit && !editing ? 0 : undefined}
+      tabIndex={(canEdit || onActivate) && !editing ? 0 : undefined}
+      title={title}
       onClick={editing ? undefined : startEditing}
       onKeyDown={(e) => {
         if (!editing && (e.key === "Enter" || e.key === "F2")) {
@@ -317,7 +324,8 @@ export function FieldCell({
         // 2026-11-25). Not the head cells with a sheet fill.
         cell.formula && !cell.fill && "bg-locked",
         cell.fill && FILL,
-        canEdit && "focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] focus-visible:ring-inset",
+        (canEdit || onActivate) && "focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] focus-visible:ring-inset",
+        onActivate && "bg-brand/5 hover:bg-brand/10 cursor-pointer",
         // Clickable (opens the editor): pointing hand, as everything clickable in the app.
         canEdit && !editing && "cursor-pointer",
         editing && "py-1",
@@ -360,6 +368,10 @@ export function FieldCell({
 /** A column whose amount fields get a button that opens the konto picker (user, 2026-12-13:
  * Ostvareni iznosi, from the synthetic report fetched from TIM automatizacija). */
 export type Pb1Pick = { column: string; onPick: (row: Pb1Row, column: string) => void };
+
+/** Fields filled from elsewhere and shown with an overview on a click instead of an editor (user,
+ * 2026-12-20: the depreciation lines, from Predzaključne radnje): row -> its tooltip. */
+export type Pb1Linked = { column: string; rows: Record<number, string>; onOpen: (row: number) => void };
 
 /** The small button at a field's left edge; it opens the picker, not the field's editor. */
 function PickButton({ onPick }: { onPick: () => void }) {
@@ -425,10 +437,12 @@ function Pb1RowView({
   rowSpans,
   marks,
   pick,
+  linked,
 }: {
   row: Pb1Row;
   columns: Pb1Column[];
   onCommit: Pb1Commit;
+  linked?: Pb1Linked;
   // The konto picker of a column (Ostvareni iznosi, user 2026-12-13): a button in its fields.
   pick?: Pb1Pick;
   // The global comments: a row that has one shows it at the mouse pointer.
@@ -443,7 +457,8 @@ function Pb1RowView({
     if (rowSpans?.[column.key] === 0) continue;
     const cell = row.cells[column.key] ?? {};
     const span = spanOf(row.cells, columns, index, display(cell).text);
-    const pickable = pick && pick.column === column.key && cell.editable && cell.amount && span === 1;
+    const link = linked && linked.column === column.key && span === 1 ? linked.rows[row.row] : undefined;
+    const pickable = !link && pick && pick.column === column.key && cell.editable && cell.amount && span === 1;
     cells.push(
       <FieldCell
         key={column.key}
@@ -452,7 +467,15 @@ function Pb1RowView({
         span={span}
         rowSpan={rowSpans?.[column.key]}
         onCommit={(value) => onCommit(row.row, column.key, value)}
-        adornment={pickable ? <PickButton onPick={() => pick.onPick(row, column.key)} /> : undefined}
+        adornment={
+          link ? (
+            <Building2 aria-hidden className="text-brand -my-1 size-3.5 shrink-0" />
+          ) : pickable ? (
+            <PickButton onPick={() => pick.onPick(row, column.key)} />
+          ) : undefined
+        }
+        onActivate={link && linked ? () => linked.onOpen(row.row) : undefined}
+        title={link}
       />,
     );
     index += span - 1;
@@ -552,11 +575,13 @@ export function Pb1Table({
   onCommit,
   marks,
   pick,
+  linked,
 }: {
   data: Pb1Data;
   onCommit: Pb1Commit;
   marks?: Pb1SearchMarks; // rows found by the header search
   pick?: Pb1Pick; // the konto picker in a column's fields (Ostvareni iznosi)
+  linked?: Pb1Linked; // fields filled from elsewhere: a click opens their overview
 }) {
   const { columns, rows } = data;
   const head = data.head ?? [];
@@ -582,7 +607,7 @@ export function Pb1Table({
           10rem here (see Pb1Strip, layout rule 4). */}
       {/* --sim-reserve: the simulation banner's room at the bottom (Pb1Page), 0 otherwise. The
           form's font 3 px larger than text-sm (user, 2026-12-13: 17 px). */}
-      <div className="max-h-[calc(100svh-10rem-var(--sim-reserve,0rem))] overflow-auto rounded-md border">
+      <div data-scroll="form" className="max-h-[calc(100svh-10rem-var(--sim-reserve,0rem))] overflow-auto rounded-md border">
         <table className="w-full caption-bottom text-[17px]">
           <colgroup>
             {columns.map((column) => (
@@ -614,6 +639,7 @@ export function Pb1Table({
                 tips={tips}
                 marks={marks}
                 pick={pick}
+                linked={linked}
               />
             ))}
           </TableBody>

@@ -12,6 +12,8 @@ const logger = getLogger("pb1History");
 type ReportEvent = { event: string; at: string; by: string };
 
 const EVENTS: Record<string, { label: string; icon: typeof History; tone: string }> = {
+  preclosing_done: { label: "Predzaključne radnje završene", icon: CheckCheck, tone: "text-chart-3 bg-chart-3/10 border-chart-3/40" },
+  preclosing_reopened: { label: "Predzaključne radnje ponovo otvorene", icon: LockOpen, tone: "text-chart-1 bg-chart-1/10 border-chart-1/40" },
   preliminary_done: { label: "Preliminarni izveštaj označen kao gotov", icon: CheckCheck, tone: "text-chart-3 bg-chart-3/10 border-chart-3/40" },
   gfi_done: { label: "GFI označen kao gotov", icon: CheckCheck, tone: "text-chart-3 bg-chart-3/10 border-chart-3/40" },
   gfi_reopened: { label: "GFI ponovo otvoren", icon: Undo2, tone: "text-chart-1 bg-chart-1/10 border-chart-1/40" },

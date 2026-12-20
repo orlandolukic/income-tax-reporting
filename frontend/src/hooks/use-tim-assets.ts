@@ -13,8 +13,10 @@ export interface FixedAsset {
   ispravka_vrednosti: number | null;
   trenutna_vrednost: number | null;
   datum_aktivacije?: string | null;
+  datum_otpisa?: string | null; // set = written off
   procenat_amortizacije?: number | null;
   grupa_poreske_amortizacije?: string | null;
+  poreski_procenat?: number | null; // the rate of the tax group
   grupa?: { sifra: string | null; naziv: string | null } | null;
   konta?: { nabavna_vrednost: string | null; ispravka_vrednosti: string | null; trosak: string | null };
 }

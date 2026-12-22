@@ -2311,3 +2311,41 @@ User: lines 59-62 formatted as XX.XXX,XX RSD; nothing in their Priznati iznosi.
 ### Open / next tasks
 - A value typed by hand into these two lines before is overwritten by the depreciation once its source has a value.
 - When every depreciation calculation is deleted, line 20 keeps its last value (nothing to write); to be decided whether it should become 0.
+
+---
+
+## 2026-12-22: GPDG kalkulator (standalone)
+
+### Completed
+- New page **GPDG kalkulator** (`/gpdg-calculator`, sidebar group "Alati", icon Calculator; `GpdgCalculatorPage`): the yearly personal income tax (čl. 87-89a) for any person and any year (2020 to the current year, default the previous year), outside the PPDG-1S submission steps, for regular use (user). Every income, also the one from self-employment (labelled "Prihod od samostalne delatnosti (oporeziva dobit)"), is typed in. The calculation updates as you type. "Novi obračun" clears the inputs but keeps the year and wage. "Ime i prezime" is optional and is used only for the PDF title.
+- Backend `app/gpdg_calculator.py`: `POST /api/gpdg-calculator` (the calculation), `GET /api/gpdg-calculator/average-wage?year=&refresh=` (the wage kept for that reporting year if there is one, else the official RZS one; nothing is written, so the companies' wage is never changed from here), `POST /api/gpdg-calculator/pdf` (the GPDG PDF layout, without PIB, with a note that every income was typed in; the page opens it in a new tab as a blob).
+- **Nothing is stored** in the database. The inputs are kept while moving around the app (`useViewState`) and are lost on a page reload.
+- Verified: `tsc` passes; the calculation was checked by hand (2025, 8.000.000 business + 3.000.000 wages, 1 dependent → due 296.373,64); the wage lookup works (2025 from the DB, 2024 from RZS); the PDF builds; the endpoints are registered and refuse requests without a login (401). Not checked in the browser: the Chrome extension was not connected.
+
+### Changes
+- `app/gpdg.py` `calculate_lines`: with `business_base=None` the business income is typed in (calculator); the submission step is unchanged.
+- `app/gpdg_pdf.py` `build_gpdg_pdf`: optional `source_note` and `show_pib` (the step's PDF is unchanged).
+- `SubmissionGpdg.tsx`: exports its types, `AmountInput`, `ResultTable`, helpers, and the new `GpdgTiles` (extracted, same look), so the calculator reuses them.
+
+### Open / next tasks
+- Possibly: saving named calculations (would need a table + migration).
+
+---
+
+## 2026-12-22: Pregled sredstava: an asset's register card and books for a chosen year
+
+### Completed
+- In **Pregled sredstava**, a click on an asset's **code or name** opens a popup (`AssetCardDialog`). It shows the asset's **Kartica OS** (register items) on the left and its **financial state** (entries on its purchase-value and value-adjustment konta) on the right (user).
+- **Year picker** (from the asset's activation year to the reporting year or the current year; default the reporting year). For the chosen year, TiM ERP is read for that asset only:
+  - register: TIM `GET /firme/{id}/osnovna-sredstva?godina=&sifra=`;
+  - books: TIM `GET /firme/{id}/kartice/analitika?godina=&konto=&analitika=<code>`, one request per konto.
+- Register items dated after 31.12. of the chosen year are **faded** and left out of "Stanje na dan 31.12.<year>". Each konto table ends with its state on that day. The top right shows, for Nabavna, Ispravka and Sadašnja vrednost, "Slaže se" or the difference (books − register).
+- Backend `app/asset_card.py`: `GET .../tim-assets/asset/{sifra}/register?godina=` and `GET .../tim-assets/asset/{sifra}/books?godina=&nabavna=&ispravka=`. **Nothing is stored.** The page keeps what was read while the app is open; "Osveži iz TiM ERP-a" reads it again. The order hover card on a Nalog works only for the reporting year, because orders are read in that year's TiM ERP.
+- Verified against TiM ERP (row 2, 2026, read only): OS0005 for 2025 shows register 2.838.053,06 / 2.412.345,10, equal to the konta 0230 / 0239. Its three 2026 depreciation items are marked as not counted. `tsc` passes. Not checked in the browser: the Chrome extension was not connected.
+
+### Changes
+- `PreClosingAssets.tsx`: the code and name cells are buttons that open the popup. The copy button stays next to the code.
+
+### Open / next tasks
+- **Fix (user: "why fetch again when the values are already loaded?")**: for the **reporting year** the popup now uses what is already stored: the register of Pregled sredstava (`tim_fixed_assets`, with its items) and the konta's stored analytic cards (`tim_konto_analytic`, the asset's entries picked from them). TiM ERP is asked only for another year, for a konto whose card isn't stored, or on "Osveži iz TiM ERP-a" (`refresh=true`). Each panel says whether its data was already fetched or was read from TiM ERP now, and when. Checked: OS0005 for 2026 comes from the saved data in 0,13 s without a TIM call; the books equal the register.
+- The books are read for the konta of the stored register. If an asset's konta were different in another year, the books panel would read the current konta.

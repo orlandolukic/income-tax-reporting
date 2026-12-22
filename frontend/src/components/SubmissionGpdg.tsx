@@ -28,9 +28,9 @@ const logger = getLogger("SubmissionGpdg");
  * građana, the business income of the PPDG-1S report combined with the person's other income. The
  * calculation is the backend's (app/gpdg.py); what is typed in is saved by itself.
  */
-type Amounts = { amount: number; tax: number; contributions: number };
-type Field = keyof Amounts;
-type Line = Amounts & {
+export type Amounts = { amount: number; tax: number; contributions: number };
+export type Field = keyof Amounts;
+export type Line = Amounts & {
   key: string;
   point: string;
   label: string;
@@ -39,7 +39,7 @@ type Line = Amounts & {
   net: number;
   error?: string | null;
 };
-type Result = {
+export type Result = {
   income_net: number;
   under_40_reduction: number;
   income: number;
@@ -85,13 +85,13 @@ type Draft = {
   investment: string;
 };
 
-const FIELDS: Field[] = ["amount", "tax", "contributions"];
-const EMPTY = { amount: "", tax: "", contributions: "" };
+export const FIELDS: Field[] = ["amount", "tax", "contributions"];
+export const EMPTY = { amount: "", tax: "", contributions: "" };
 const SAVE_DELAY_MS = 600;
 
-const amountText = (value: number | null | undefined) =>
+export const amountText = (value: number | null | undefined) =>
   value ? formatAmountDone(value.toFixed(2).replace(".", ",")) : "";
-const amountValue = (text: string) => parseNumberInput(text) ?? 0;
+export const amountValue = (text: string) => parseNumberInput(text) ?? 0;
 
 function draftOf(answer: Gpdg): Draft {
   const { data } = answer;
@@ -137,14 +137,14 @@ function bodyOf(draft: Draft, wageChanged: boolean) {
   });
 }
 
-async function errorOf(res: Response): Promise<string> {
+export async function errorOf(res: Response): Promise<string> {
   const detail = (await res.json().catch(() => null))?.detail;
   return typeof detail === "string"
     ? detail
     : `Greška na serveru (HTTP ${res.status}).`;
 }
 
-function AmountInput({
+export function AmountInput({
   value,
   onChange,
   disabled,
@@ -446,47 +446,7 @@ export function GpdgStep({
           </Button>,
           titleSlot,
         )}
-      {result && (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            { label: "Dohodak", value: result.income },
-            {
-              label: "Neoporezivi iznos",
-              value: result.non_taxable,
-              hint: "Tri prosečne godišnje zarade",
-            },
-            { label: "Poreska osnovica", value: result.base },
-            {
-              label: "Godišnji porez za plaćanje",
-              value: result.due,
-              strong: true,
-            },
-          ].map((t) => (
-            <div
-              key={t.label}
-              className={cn(
-                "flex flex-col gap-1 rounded-lg border p-4",
-                t.strong ? "border-brand/50 bg-brand/10" : "bg-muted/40",
-              )}
-            >
-              <span className="text-muted-foreground text-xs font-medium">
-                {t.label}
-              </span>
-              <span
-                className={cn(
-                  "text-2xl font-semibold tabular-nums",
-                  t.strong && "text-brand",
-                )}
-              >
-                {formatAmount(t.value)}
-              </span>
-              <span className="text-muted-foreground h-4 text-xs">
-                {t.hint}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+      {result && <GpdgTiles result={result} />}
 
       <section className="grid gap-4 rounded-lg border p-4 md:grid-cols-2 xl:grid-cols-4">
         <div className="grid content-start gap-2">
@@ -722,8 +682,53 @@ export function GpdgStep({
   );
 }
 
+/** The four key figures of the calculation (the GPDG step and the calculator). */
+export function GpdgTiles({ result }: { result: Result }) {
+  return (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            { label: "Dohodak", value: result.income },
+            {
+              label: "Neoporezivi iznos",
+              value: result.non_taxable,
+              hint: "Tri prosečne godišnje zarade",
+            },
+            { label: "Poreska osnovica", value: result.base },
+            {
+              label: "Godišnji porez za plaćanje",
+              value: result.due,
+              strong: true,
+            },
+          ].map((t) => (
+            <div
+              key={t.label}
+              className={cn(
+                "flex flex-col gap-1 rounded-lg border p-4",
+                t.strong ? "border-brand/50 bg-brand/10" : "bg-muted/40",
+              )}
+            >
+              <span className="text-muted-foreground text-xs font-medium">
+                {t.label}
+              </span>
+              <span
+                className={cn(
+                  "text-2xl font-semibold tabular-nums",
+                  t.strong && "text-brand",
+                )}
+              >
+                {formatAmount(t.value)}
+              </span>
+              <span className="text-muted-foreground h-4 text-xs">
+                {t.hint}
+              </span>
+            </div>
+          ))}
+        </div>
+  );
+}
+
 /** The calculation, line by line (čl. 87-89a), ending with the tax to pay. */
-function ResultTable({
+export function ResultTable({
   result: r,
   under40,
   dependents,

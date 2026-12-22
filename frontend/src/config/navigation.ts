@@ -1,4 +1,4 @@
-import { CalendarPlus, House, Settings, SquarePen, type LucideIcon } from "lucide-react";
+import { Calculator, CalendarPlus, House, Settings, SquarePen, type LucideIcon } from "lucide-react";
 
 export type NavItem = { title: string; url: string; icon: LucideIcon };
 export type NavGroup = { title: string; items: NavItem[] };
@@ -12,6 +12,10 @@ export const navGroups: NavGroup[] = [
   {
     title: "Firme",
     items: [{ title: "Izmena podataka firmi", url: "/edit-company-data", icon: SquarePen }],
+  },
+  {
+    title: "Alati",
+    items: [{ title: "GPDG kalkulator", url: "/gpdg-calculator", icon: Calculator }],
   },
   {
     title: "Administracija",

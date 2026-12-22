@@ -14,6 +14,7 @@ from app.companies import router as companies_router  # noqa: E402
 from app.db import database_enabled, describe_database  # noqa: E402
 from app.global_settings import router as global_settings_router  # noqa: E402
 from app.gpdg import router as gpdg_router  # noqa: E402
+from app.gpdg_calculator import router as gpdg_calculator_router  # noqa: E402
 from app.logging_config import get_logger, setup_logging  # noqa: E402
 from app.pb1 import router as pb1_router  # noqa: E402
 from app.migration import check_table_policies, router as migration_router  # noqa: E402
@@ -27,6 +28,7 @@ from app.tim_amortization import router as tim_amortization_router  # noqa: E402
 from app.amortization_check import router as amortization_check_router  # noqa: E402
 from app.assets_fix import router as assets_fix_router
 from app.tim_assets import router as tim_assets_router
+from app.asset_card import router as asset_card_router  # noqa: E402
 from app.tax_depreciation import router as tax_depreciation_router
 from app.year_closing import router as year_closing_router  # noqa: E402
 
@@ -75,10 +77,12 @@ app.include_router(tim_closing_router)
 app.include_router(tim_amortization_router)
 app.include_router(amortization_check_router)
 app.include_router(tim_assets_router)
+app.include_router(asset_card_router)
 app.include_router(assets_fix_router)
 app.include_router(tax_depreciation_router)
 app.include_router(year_closing_router)
 app.include_router(gpdg_router)
+app.include_router(gpdg_calculator_router)
 app.include_router(company_info_router)
 app.include_router(stages_router)
 app.include_router(tasks_settings_router)

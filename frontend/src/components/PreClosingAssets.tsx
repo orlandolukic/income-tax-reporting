@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AssetBooksDialog, type AssetBooksTarget } from "@/components/AssetBooksDialog";
+import { AssetCardDialog } from "@/components/AssetCardDialog";
 import { AssetFixDialog } from "@/components/AssetFixDialog";
 import { AssetProgramDialog, type AssetProgramTarget } from "@/components/AssetProgramDialog";
 import { CopyButton } from "@/components/CopyButton";
@@ -203,6 +204,8 @@ export function PreClosingAssets({
       .join("\n");
   const [assetCard, setAssetCard] = useState<AssetBooksTarget | null>(null);
   const [programCard, setProgramCard] = useState<AssetProgramTarget | null>(null);
+  // The asset's register card and books side by side, for a chosen year (user, 2026-12-22).
+  const [yearCard, setYearCard] = useState<FixedAsset | null>(null);
   // Suggested corrections (user, 2026-12-20): of every asset, or opened from one asset's row.
   const [fix, setFix] = useState<{ only: string | null } | null>(null);
   const canFix = recon.state !== null && !loading && !recon.loading && !recon.savingUntil;
@@ -543,6 +546,7 @@ export function PreClosingAssets({
         />
       )}
       {programCard && <AssetProgramDialog target={programCard} onClose={() => setProgramCard(null)} />}
+      {yearCard && <AssetCardDialog year={year} row={row} asset={yearCard} onClose={() => setYearCard(null)} />}
       {assetCard && (
         <AssetBooksDialog year={year} row={row} target={assetCard} onClose={() => setAssetCard(null)} />
       )}
@@ -656,12 +660,26 @@ export function PreClosingAssets({
                     >
                       <TableCell className="border-r px-0.5! text-center font-mono text-lg font-semibold tracking-tighter">
                         <span className="flex items-center justify-center">
-                          {a.sifra}
+                          <button
+                            type="button"
+                            className="cursor-pointer underline-offset-2 hover:underline"
+                            title="Kartica OS i finansijsko stanje"
+                            onClick={() => setYearCard(a)}
+                          >
+                            {a.sifra}
+                          </button>
                           <CopyButton value={a.sifra} label="Kopiraj šifru" />
                         </span>
                       </TableCell>
                       <TableCell className="border-r text-sm font-bold whitespace-normal">
-                        {a.naziv}
+                        <button
+                          type="button"
+                          className="cursor-pointer text-start underline-offset-2 hover:underline"
+                          title="Kartica OS i finansijsko stanje"
+                          onClick={() => setYearCard(a)}
+                        >
+                          {a.naziv}
+                        </button>
                         {a.datum_otpisa && (
                           <span className="block text-xs font-normal">
                             Otpisano {a.datum_otpisa.slice(0, 10).split("-").reverse().join(".")}.

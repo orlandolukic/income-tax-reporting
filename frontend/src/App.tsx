@@ -6,6 +6,7 @@ import { TooltipProvider } from "./components/ui/tooltip";
 import { ThemeProvider } from "./context/ThemeProvider";
 import EditCompanyDataPage from "./pages/EditCompanyDataPage";
 import GlobalSettingsPage from "./pages/GlobalSettingsPage";
+import GpdgCalculatorPage from "./pages/GpdgCalculatorPage";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import MigrationPage from "./pages/MigrationPage";
@@ -36,6 +37,7 @@ export default function App() {
                 <Route path="/company-registry" element={<Navigate to="/edit-company-data" replace />} />
                 <Route path="/migration" element={<MigrationPage />} />
                 <Route path="/global-settings" element={<GlobalSettingsPage />} />
+                <Route path="/gpdg-calculator" element={<GpdgCalculatorPage />} />
                 <Route path="/companies/:year/:row/predzakljucne" element={<PreClosingPage />} />
                 <Route path="/companies/:year/:row/preuzimanje" element={<CompanyFetchPage />} />
                 <Route path="/companies/:year/:row/salda" element={<CompanyBalancePage />} />

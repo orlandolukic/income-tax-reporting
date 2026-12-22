@@ -110,7 +110,7 @@ def _calculation_table(data, width: float) -> Table:
     return table
 
 
-def _notes(data, year: int) -> list[str]:
+def _notes(data, year: int, source_note: str | None) -> list[str]:
     d = data.data
     wage = f"Prosečna godišnja zarada po zaposlenom: {_amount(data.average_wage)}"
     if data.average_wage_year is None:
@@ -121,6 +121,7 @@ def _notes(data, year: int) -> list[str]:
         f"{'Rezident' if d.resident else 'Nerezident'}; {'mlađi' if d.under_40 else 'nije mlađi'} od 40 godina na dan "
         f"31.12.{year}; izdržavani članovi porodice: {d.dependents}.",
         wage,
+        source_note if source_note is not None else
         f"Prihod od samostalne delatnosti i porez na njega su iz {'konačnog' if data.report == 'final' else 'preliminarnog'} "
         "PPDG-1S izveštaja.",
     ]
@@ -133,8 +134,10 @@ def _notes(data, year: int) -> list[str]:
     return notes
 
 
-def build_gpdg_pdf(data, company: str, pib: str | None, year: int) -> bytes:
-    """`data`: a GpdgOut with a result (the average wage is known)."""
+def build_gpdg_pdf(data, company: str, pib: str | None, year: int, *, source_note: str | None = None,
+                   show_pib: bool = True) -> bytes:
+    """`data`: a GpdgOut (or the calculator's GpdgCalcOut) with a result (the average wage is known).
+    The calculator (app/gpdg_calculator.py) gives its own `source_note` and no PIB."""
     _register_fonts()
     title = "Godišnji porez na dohodak građana"
     running = f"GPDG · {year} · {company}"
@@ -149,11 +152,12 @@ def build_gpdg_pdf(data, company: str, pib: str | None, year: int) -> bytes:
     story = [
         _para(company, 22, True, color=INK),
         Spacer(1, 1.5 * mm),
-        Paragraph(f"{title} (GPDG) &nbsp;·&nbsp; {year} &nbsp;·&nbsp; PIB {escape(pib or '-')}", _style(10, color=MUTED)),
+        Paragraph(f"{title} (GPDG) &nbsp;·&nbsp; {year}" + (f" &nbsp;·&nbsp; PIB {escape(pib or '-')}" if show_pib else ""),
+                  _style(10, color=MUTED)),
         Spacer(1, 4 * mm),
         _figure_strip(figures, doc.width),
         Spacer(1, 4 * mm),
-        *(_para(f"•  {note}", 8, color=MUTED) for note in _notes(data, year)),
+        *(_para(f"•  {note}", 8, color=MUTED) for note in _notes(data, year, source_note)),
         Spacer(1, 4 * mm),
         _section_header(1, "Prihodi fizičkog lica", doc.width),
         Spacer(1, 3 * mm),

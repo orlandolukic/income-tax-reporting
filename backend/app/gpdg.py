@@ -63,6 +63,7 @@ LINES: tuple[tuple[str, str, str, bool, bool], ...] = (
     ("drugi", "7", "Drugi prihodi (član 85)", True, False),
     (FOREIGN, "8", "Prihodi ostvareni i oporezovani u drugoj državi", False, False),
 )
+BUSINESS_LABEL_TYPED = "Prihod od samostalne delatnosti (oporeziva dobit)"
 NON_TAXABLE_WAGES = 3
 UNDER_40_WAGES = 3
 TAXPAYER_DEDUCTION, DEPENDENT_DEDUCTION, DEDUCTION_LIMIT = 0.40, 0.15, 0.50
@@ -136,18 +137,25 @@ def _round(value: float) -> float:
     return round(value, 2) + 0.0
 
 
-def calculate_lines(data: GpdgData, business_base: float, business_tax: float) -> list[GpdgLineOut]:
+def calculate_lines(data: GpdgData, business_base: float | None, business_tax: float | None) -> list[GpdgLineOut]:
+    """The lines with their net amounts. The business income comes from the PPDG-1S report
+    (`business_base`, `business_tax`), or, with None (the standalone calculator,
+    app/gpdg_calculator.py), is typed in like the others."""
+    from_report = business_base is not None
     lines = []
     for key, point, label, has_contributions, _ in LINES:
         if key == FOREIGN and not data.resident:
             continue  # non-residents: only the income made in Serbia (čl. 87 st. 1)
         entered = data.lines.get(key, GpdgAmounts())
         if key == BUSINESS:
-            entered = GpdgAmounts(amount=business_base, tax=business_tax)
+            if from_report:
+                entered = GpdgAmounts(amount=business_base, tax=business_tax or 0.0)
+            else:
+                label = BUSINESS_LABEL_TYPED
         contributions = entered.contributions if has_contributions else 0.0
         net = _round(entered.amount - entered.tax - contributions)
         lines.append(GpdgLineOut(
-            key=key, point=point, label=label, has_contributions=has_contributions, computed=key == BUSINESS,
+            key=key, point=point, label=label, has_contributions=has_contributions, computed=from_report and key == BUSINESS,
             amount=entered.amount, tax=entered.tax, contributions=contributions, net=max(net, 0.0),
             error="Porez i doprinosi su veći od iznosa prihoda." if net < 0 else None,
         ))
